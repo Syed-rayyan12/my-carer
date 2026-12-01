@@ -39,6 +39,13 @@ const envSchema = z
     RATE_LIMIT_MAX: z.coerce.number().int().positive(),
     DISABLE_RATE_LIMITS: z.enum(['true', 'false']).default('false'),
     UPLOAD_DIR: z.string().min(1).default('storage/uploads'),
+    R2_BUCKET: z.string().trim().min(1).optional(),
+    R2_ENDPOINT: z.url().refine((value) => {
+      const url = URL.parse(value);
+      return url?.protocol === 'https:' && [url.origin, `${url.origin}/`].includes(value);
+    }, 'Use the HTTPS S3 API endpoint without the bucket path').optional(),
+    R2_ACCESS_KEY_ID: z.string().trim().min(1).optional(),
+    R2_SECRET_ACCESS_KEY: z.string().trim().min(1).optional(),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(5),
     SESSION_HOURS: z.coerce.number().int().min(1).max(24).default(12),
@@ -49,6 +56,12 @@ const envSchema = z
     FRONTEND_TEST_URL: z.url().optional(),
   })
   .superRefine((value, context) => {
+    const storageKeys = ['R2_BUCKET', 'R2_ENDPOINT', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const;
+    if (storageKeys.some((key) => value[key] !== undefined)) {
+      for (const key of storageKeys) {
+        if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'Required when R2 is configured' });
+      }
+    }
     if (value.STRIPE_ENABLED === 'true') {
       if (!value.STRIPE_SECRET_KEY?.startsWith(value.STRIPE_MODE === 'test' ? 'sk_test_' : 'sk_live_'))
         context.addIssue({ code: 'custom', path: ['STRIPE_SECRET_KEY'], message: 'Set a secret key matching STRIPE_MODE' });

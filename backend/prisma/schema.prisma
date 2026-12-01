@@ -241,7 +241,8 @@ model UploadedFile {
   name String @db.VarChar(200)
   type String @db.VarChar(80)
   purpose String @db.VarChar(32)
-  content Bytes
+  content Bytes?
+  objectKey String?
   createdAt DateTime @default(now())
   verifications Verification[]
   @@index([userId, createdAt])

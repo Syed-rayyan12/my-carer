@@ -22,17 +22,17 @@ uploadsRouter.post('/uploads', requireRole('CAREGIVER'), asyncHandler(async (req
     url: `/api/platform/${data.purpose === 'photo' ? 'profile-photos' : 'uploads'}/${id}` } });
 }));
 uploadsRouter.get('/uploads/:id', asyncHandler(async (req, res) => {
-  const file = await readUpload(z.uuid().parse(req.params.id));
-  if (!file || (file.meta.userId !== req.auth!.user.id && req.auth!.user.role !== 'ADMIN'))
-    throw new ApiError(404, 'File not found');
+  const { user } = req.auth!;
+  const file = await readUpload(z.uuid().parse(req.params.id), (meta) => meta.userId === user.id || user.role === 'ADMIN');
+  if (!file) throw new ApiError(404, 'File not found');
   res.set({ 'Content-Type': file.meta.type, 'Cache-Control': 'no-store, private',
     'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.meta.name)}`,
     'Content-Security-Policy': "sandbox; default-src 'none'", 'X-Content-Type-Options': 'nosniff' });
   res.send(file.bytes);
 }));
 profilePhotosRouter.get('/profile-photos/:id', asyncHandler(async (req, res) => {
-  const file = await readUpload(z.uuid().parse(req.params.id));
-  if (!file || file.meta.purpose !== 'photo') throw new ApiError(404, 'Photo not found');
+  const file = await readUpload(z.uuid().parse(req.params.id), (meta) => meta.purpose === 'photo');
+  if (!file) throw new ApiError(404, 'Photo not found');
   res.set({ 'Content-Type': file.meta.type, 'Cache-Control': 'public, max-age=3600',
     'X-Content-Type-Options': 'nosniff' });
   res.send(file.bytes);

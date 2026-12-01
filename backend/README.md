@@ -74,6 +74,13 @@ See [backend-structure.md](docs/backend-structure.md) for feature ownership, the
 
 Set the backend service root directory to `/backend` and provide the runtime variables listed in `.env.example` through Railway Variables, including `DATABASE_URL` and the exact frontend `CORS_ORIGIN`.
 
+To store new platform uploads in Cloudflare R2, set `R2_BUCKET`, `R2_ENDPOINT`,
+`R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` on the backend service. Use the
+account-level S3 endpoint without the bucket path and keep the bucket private.
+Run the normal pre-deploy migration before starting the updated backend. The
+API continues to serve existing uploads from PostgreSQL or the legacy volume.
+For local R2 testing, set the same variables in the backend's ignored `.env`.
+
 - Build command: `npm run build` (generates the Prisma client, then compiles TypeScript).
 - Pre-deploy command: `npm run db:deploy` (applies committed migrations before the new backend starts).
 - Start command: `npm run start`.

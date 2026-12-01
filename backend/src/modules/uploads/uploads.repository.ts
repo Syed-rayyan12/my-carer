@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { env } from '../../config/env.js';
 import { prisma } from '../../config/db.js';
+import { r2 } from '../../config/r2.js';
 
 const legacyRoot = resolve(env.UPLOAD_DIR);
 export type UploadMetadata = {
@@ -13,17 +14,23 @@ export type UploadMetadata = {
   createdAt: string;
 };
 export async function storeFile(meta: UploadMetadata, bytes: Buffer) {
-  await prisma.uploadedFile.create({
-    data: {
-      id: meta.id,
-      userId: meta.userId,
-      name: meta.name,
-      type: meta.type,
-      purpose: meta.purpose,
-      createdAt: new Date(meta.createdAt),
-      content: Uint8Array.from(bytes),
-    },
-  });
+  const data = { ...meta, createdAt: new Date(meta.createdAt) };
+  if (!r2) {
+    await prisma.uploadedFile.create({ data: { ...data, content: Uint8Array.from(bytes) } });
+    return;
+  }
+
+  const objectKey = `uploads/${meta.id}`;
+  await r2.put(objectKey, bytes, meta.type);
+  try {
+    await prisma.uploadedFile.create({ data: { ...data, objectKey } });
+  } catch (error) {
+    // Only remove the object if the database confirms the write did not commit.
+    const stored = await prisma.uploadedFile.findUnique({ where: { id: meta.id }, select: { id: true } })
+      .catch(() => undefined);
+    if (stored === null) await r2.delete(objectKey).catch(() => undefined);
+    throw error;
+  }
 }
 export async function readUploadMetadata(id: string): Promise<UploadMetadata | null> {
   const file = await prisma.uploadedFile.findUnique({
@@ -38,24 +45,23 @@ export async function readUploadMetadata(id: string): Promise<UploadMetadata | n
       }
     : null;
 }
-export async function readUpload(id: string) {
+export async function readUpload(id: string, canRead: (meta: UploadMetadata) => boolean) {
   const file = await prisma.uploadedFile.findUnique({ where: { id } });
   if (file) {
-    const { content, createdAt, purpose, ...details } = file;
-    return {
-      meta: {
-        ...details,
-        purpose: purpose as UploadMetadata['purpose'],
-        createdAt: createdAt.toISOString(),
-      },
-      bytes: Buffer.from(content),
-    };
+    const { content, objectKey, createdAt, purpose, ...details } = file;
+    const meta = { ...details, purpose: purpose as UploadMetadata['purpose'], createdAt: createdAt.toISOString() };
+    if (!canRead(meta)) return null;
+    if (objectKey && !r2) throw new Error('R2 configuration is required to read this upload');
+    const bytes = objectKey ? await r2?.read(objectKey) : content && Buffer.from(content);
+    if (!bytes) throw new Error('Upload has no stored content');
+    return { meta, bytes };
   }
   // Keep existing files readable when an older deployment used a mounted volume.
   try {
     const meta = JSON.parse(
       await readFile(join(legacyRoot, `${id}.json`), 'utf8'),
     ) as UploadMetadata;
+    if (!canRead(meta)) return null;
     return { meta, bytes: await readFile(join(legacyRoot, `${id}.bin`)) };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
