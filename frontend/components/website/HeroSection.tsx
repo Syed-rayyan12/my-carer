@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CheckCheckIcon, Phone, Shield } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { bannerAnimationSettings, type BannerPage } from "./bannerAnimationSettings";
+import TechnologyHeroSlider from "./TechnologyHeroSlider";
 
 function useEdgePath(src: string, gap = 16) {
   const [edge, setEdge] = useState({ d: "", w: 1209, h: 1290 });
@@ -79,6 +80,7 @@ export default function HeroSection({ variant = "home", label, title, descriptio
   action?: { label: string; href: string };
 }) {
   const edge = useEdgePath("/images/home-hero.png", 6);
+  const isTechnology = animationPage === "technology";
   const settings = bannerAnimationSettings[animationPage];
   const animationVariables = {
     "--hero-heart-particle-delay": `${settings.heart.particleDelayMs}ms`,
@@ -138,7 +140,7 @@ export default function HeroSection({ variant = "home", label, title, descriptio
 
         </div>
 
-        <div style={{ aspectRatio: `${edge.w} / ${edge.h}` }} className={["hero-visual max-[1024px]:mt-10 relative aspect-[1209/1290] w-[488px] max-w-full shrink-0 self-center max-[1024px]:mx-auto max-[1024px]:w-full max-[1024px]:max-w-[430px] max-[1024px]:self-center", withSearch ? "max-[1024px]:mb-[89px] max-[768px]:mb-20" : "max-[1024px]:mb-10"].join(" ")}>
+        <div style={{ aspectRatio: `${edge.w} / ${edge.h}` }} className={["hero-visual max-[1024px]:mt-10 relative aspect-[1209/1290] w-[488px] shrink-0 self-center max-[1024px]:w-full max-[1024px]:self-center", isTechnology ? "mr-14 max-w-[calc(100%_-_3.5rem)] max-[1024px]:max-w-[min(430px,calc(100%_-_3.5rem))]" : "max-w-full max-[1024px]:mx-auto max-[1024px]:max-w-[430px]", withSearch ? "max-[1024px]:mb-[89px] max-[768px]:mb-20" : "max-[1024px]:mb-10"].join(" ")}>
 
           <style>{`
             .hero-snake {
@@ -157,7 +159,9 @@ export default function HeroSection({ variant = "home", label, title, descriptio
             }
           `}</style>
 
-          <img className="relative z-[2] block h-full w-full object-contain" src="/images/home-hero.png" alt="Verified caregiver helping an elderly woman" />
+          {isTechnology ? <TechnologyHeroSlider /> : (
+            <img className="relative z-[2] block h-full w-full object-contain" src="/images/home-hero.png" alt="Verified caregiver helping an elderly woman" />
+          )}
 
           <svg
             aria-hidden="true"
