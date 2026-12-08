@@ -140,7 +140,7 @@ export default function HeroSection({ variant = "home", label, title, descriptio
 
         </div>
 
-        <div style={{ aspectRatio: `${edge.w} / ${edge.h}` }} className={["hero-visual max-[1024px]:mt-10 relative aspect-[1209/1290] w-[488px] shrink-0 self-center max-[1024px]:w-full max-[1024px]:self-center", isTechnology ? "mr-14 max-w-[calc(100%_-_3.5rem)] max-[1024px]:max-w-[min(430px,calc(100%_-_3.5rem))]" : "max-w-full max-[1024px]:mx-auto max-[1024px]:max-w-[430px]", withSearch ? "max-[1024px]:mb-[89px] max-[768px]:mb-20" : "max-[1024px]:mb-10"].join(" ")}>
+        <div style={{ aspectRatio: `${edge.w} / ${edge.h}` }} className={["hero-visual max-[1024px]:mt-10 relative aspect-[1209/1290] w-[488px] max-w-full shrink-0 self-center max-[1024px]:mx-auto max-[1024px]:w-full max-[1024px]:max-w-[430px] max-[1024px]:self-center", withSearch ? "max-[1024px]:mb-[89px] max-[768px]:mb-20" : "max-[1024px]:mb-10"].join(" ")}>
 
           <style>{`
             .hero-snake {
