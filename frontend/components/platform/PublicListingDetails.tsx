@@ -8,6 +8,10 @@ import { accountDestination } from '@/config/auth-routing';
 export type PublicListing = {
   id: string; photo?: string; firstName?: string; lastName?: string; title?: string;
   location?: string; budgetPence?: number; createdAt?: string;
+  postedBy?: string; description?: string; fundingType?: string; tasks?: string;
+  schedule?: string; frequency?: string; hours?: string; preferences?: string[];
+  rating?: number | null; reviewCount?: number;
+  reviews?: { id: string; author: string; body: string; rating: number; createdAt: string }[];
   professional?: { bio: string; location: string; hourlyRatePence: number; qualifications: string; services: string };
   verifications?: { kind: string }[];
 };
@@ -26,14 +30,16 @@ export default function PublicListingDetails({ item, caregivers, session, checki
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previous; };
   }, []);
+  const userId = session?.user.id;
   useEffect(() => {
-    if (caregivers || !session) return;
+    if (caregivers || !userId) return;
     let active = true;
     accountApi<{ data: RequestDetails[] }>(`platform/requests?id=${encodeURIComponent(item.id)}`)
-      .then(result => { if (active) { setDetails(result.data[0] ?? null); setError(''); } })
-      .catch(issue => { if (active) setError(issue instanceof Error ? issue.message : 'Unable to load care request details.'); });
+      .then(({ data }) => { if (active) setDetails(data[0] ?? null); })
+      .catch(issue => { if (active) setError(issue instanceof Error ? issue.message : 'Unable to load full care request details.'); });
     return () => { active = false; };
-  }, [caregivers, item.id, session?.user.id]);
+  }, [caregivers, item.id, userId]);
+  const request = details ?? item;
   const name = caregivers ? `${item.firstName ?? ''} ${item.lastName ?? ''}`.trim() : item.title;
   const needsProfile = session?.user.role === 'CARE_SEEKER' && !session.user.profileComplete;
   const destination = session ? needsProfile ? accountDestination(session.user)
@@ -54,8 +60,14 @@ export default function PublicListingDetails({ item, caregivers, session, checki
         {!!item.verifications?.length && <p className="text-sm text-green-700">Approved verification: {item.verifications.map(value => value.kind.replaceAll('_', ' ')).join(', ')}</p>}
       </> : <>
         {item.createdAt && <p className="text-sm text-[#667085]">Posted {new Date(item.createdAt).toLocaleDateString('en-GB')}</p>}
-        {details && <>{[['Care needed', details.description], ['Schedule', details.schedule], ['Tasks', details.tasks], ['Funding', details.fundingType]].filter(([, value]) => value).map(([label, value]) => <section key={label} className="rounded-xl border border-[#eaecf0] bg-white p-5"><h3 className="font-bold">{label}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{value}</p></section>)}</>}
-        {!details && !error && <p className="text-sm text-[#667085]">{session ? 'Further details are available to eligible accounts.' : 'Sign in to see the care details available to your account.'}</p>}
+        {item.postedBy && <p className="text-sm">Posted by <strong>{item.postedBy}</strong></p>}
+        {[
+          ['Care needed', request.description],
+          ['Schedule', request.schedule],
+          ['Tasks', request.tasks],
+          ['Care preferences', item.preferences?.join(', ')],
+          ['Funding', request.fundingType],
+        ].filter(([, value]) => value).map(([label, value]) => <section key={label} className="rounded-xl border border-[#eaecf0] bg-white p-5"><h3 className="font-bold">{label}</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{value}</p></section>)}
       </>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>

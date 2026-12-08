@@ -10,7 +10,7 @@ export type UploadMetadata = {
   userId: string;
   name: string;
   type: string;
-  purpose: 'photo' | 'qualification' | 'verification';
+  purpose: 'photo' | 'seeker-photo' | 'qualification' | 'verification';
   createdAt: string;
 };
 export async function storeFile(meta: UploadMetadata, bytes: Buffer) {

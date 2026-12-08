@@ -9,3 +9,5 @@ seekerRouter.use((_req, res, next) => {
 seekerRouter.use(requireAuth, requireRole('CARE_SEEKER'));
 seekerRouter.get('/me', controller.profile);
 seekerRouter.patch('/me', requireOrigin, requireCsrf, controller.saveProfile);
+seekerRouter.post('/me/photo', requireOrigin, requireCsrf, controller.saveProfilePhoto);
+seekerRouter.delete('/me/photo', requireOrigin, requireCsrf, controller.removeProfilePhoto);

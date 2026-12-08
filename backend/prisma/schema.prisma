@@ -250,6 +250,7 @@ model UploadedFile {
 
 model CareSeekerProfile {
   userId         String @id @db.Uuid
+  photoId        String? @db.Uuid
   user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
   contactEmail   String? @db.VarChar(254)
   phone          String @default("") @db.VarChar(30)

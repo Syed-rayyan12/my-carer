@@ -5,3 +5,12 @@ export function findManyCareRequest<T extends Prisma.CareRequestFindManyArgs>(
 ) {
   return prisma.careRequest.findMany(args);
 }
+
+export function getReviewTotals(ownerIds: string[]) {
+  return prisma.review.groupBy({
+    by: ['caregiverId'],
+    where: { caregiverId: { in: ownerIds }, visible: true, author: { status: 'ACTIVE' } },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+}

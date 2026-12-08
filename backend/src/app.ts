@@ -27,6 +27,7 @@ app.use(compression());
 // Stripe signatures require the unparsed body; this endpoint authenticates with its signature.
 app.post('/api/v1/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }), stripeWebhook);
 app.use('/api/v1/platform/uploads', express.json({ limit: '15mb' }));
+app.use('/api/v1/care-seekers/me/photo', express.json({ limit: '6mb' }));
 app.use('/api/v1/platform/admin/blog', express.json({ limit: '4mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));

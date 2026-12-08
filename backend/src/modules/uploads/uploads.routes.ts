@@ -7,6 +7,7 @@ import { requireRole } from '../auth/auth.middleware.js';
 import { requireFeature } from '../membership/plans.js';
 import { readUpload, storeFile } from './uploads.repository.js';
 import { uploadSchema, validateFile } from './uploads.validation.js';
+import { isCurrentSeekerPhoto } from '../account/account.repository.js';
 
 export const uploadsRouter = Router();
 export const profilePhotosRouter = Router();
@@ -31,9 +32,13 @@ uploadsRouter.get('/uploads/:id', asyncHandler(async (req, res) => {
   res.send(file.bytes);
 }));
 profilePhotosRouter.get('/profile-photos/:id', asyncHandler(async (req, res) => {
-  const file = await readUpload(z.uuid().parse(req.params.id), (meta) => meta.purpose === 'photo');
+  const id = z.uuid().parse(req.params.id);
+  const file = await readUpload(id, (meta) => meta.purpose === 'photo' || meta.purpose === 'seeker-photo');
   if (!file) throw new ApiError(404, 'Photo not found');
-  res.set({ 'Content-Type': file.meta.type, 'Cache-Control': 'public, max-age=3600',
+  const seekerPhoto = file.meta.purpose === 'seeker-photo';
+  if (seekerPhoto && !(await isCurrentSeekerPhoto(file.meta.userId, id)))
+    throw new ApiError(404, 'Photo not found');
+  res.set({ 'Content-Type': file.meta.type, 'Cache-Control': seekerPhoto ? 'no-store' : 'public, max-age=3600',
     'X-Content-Type-Options': 'nosniff' });
   res.send(file.bytes);
 }));

@@ -11,6 +11,15 @@ export const getOwnAccount = (userId: string) =>
   });
 
 import type { Prisma } from '../../generated/prisma/client.js';
+export const updateSeekerPhoto = (userId: string, photoId: string | null) =>
+  prisma.careSeekerProfile.update({ where: { userId }, data: { photoId } });
+
+export const isCurrentSeekerPhoto = (userId: string, photoId: string) =>
+  prisma.careSeekerProfile.findFirst({
+    where: { userId, photoId, user: { status: 'ACTIVE' } },
+    select: { userId: true },
+  });
+
 export const findUserById = (id: string) =>
   prisma.user.findUnique({
     where: { id },

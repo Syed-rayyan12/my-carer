@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { env } from '@/config/env';
 import { accountContextHeader, accountContextPattern, selectedSessionCookie, contextualSessionCookie } from '@/config/session-context';
-const allowed = /^(platform(?:\/[a-z0-9-]+)*|auth\/(signup|login|me|logout|password)|care-seekers\/me|admin\/registrations(?:\/[a-f0-9-]{36}\/status)?)$/;
+const allowed = /^(platform(?:\/[a-z0-9-]+)*|auth\/(signup|login|me|logout|password)|care-seekers\/me(?:\/photo)?|admin\/registrations(?:\/[a-f0-9-]{36}\/status)?)$/;
 async function boundedBody(request: NextRequest, maxBytes = 16384) {
   const reader = request.body?.getReader();
   if (!reader) return undefined;
@@ -35,7 +35,11 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   try {
     const blogImage = /^platform\/blog\/[a-z0-9-]{1,100}\/image$/.test(path);
     const fileRequest = blogImage || /^platform\/(uploads|profile-photos)\/[a-f0-9-]{36}$/.test(path);
-    const result = await fetch(`${env.BACKEND_URL}/api/v1/${path}${request.nextUrl.search}`, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await boundedBody(request, path === 'platform/uploads' ? 15 * 1024 * 1024 : path === 'platform/admin/blog' ? 4 * 1024 * 1024 : path === 'platform/professional' || path === 'platform/profile' ? 64 * 1024 : 16384), cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(15000) });
+    const bodyLimit = path === 'care-seekers/me/photo' ? 6 * 1024 * 1024
+      : path === 'platform/uploads' ? 15 * 1024 * 1024
+      : path === 'platform/admin/blog' ? 4 * 1024 * 1024
+      : path === 'platform/professional' || path === 'platform/profile' ? 64 * 1024 : 16384;
+    const result = await fetch(`${env.BACKEND_URL}/api/v1/${path}${request.nextUrl.search}`, { method: request.method, headers, body: ['GET', 'HEAD'].includes(request.method) ? undefined : await boundedBody(request, bodyLimit), cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(15000) });
     const outgoing = new Headers({ 'Content-Type': result.headers.get('content-type') ?? 'application/json', 'Cache-Control': 'no-store, private' });
     if (blogImage && (result.ok || result.status === 304)) outgoing.set('Cache-Control', result.headers.get('cache-control') ?? 'public, max-age=3600');
     if (blogImage && result.headers.has('etag')) outgoing.set('ETag', result.headers.get('etag')!);

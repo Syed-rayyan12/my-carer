@@ -12,6 +12,7 @@ const date = z
     'Enter a valid date of birth',
   );
 export const profileSchema = z.strictObject({
+  photo: z.string().max(100).optional(),
   firstName: nameSchema,
   lastName: nameSchema,
   email: z.union([emailSchema, z.literal('')]),

@@ -4,6 +4,13 @@ import * as repository from './account.repository.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { isCareSeekerProfileComplete } from '../auth/profile-completion.js';
 import type { ProfileInput } from './account.types.js';
+import { randomUUID } from 'node:crypto';
+import { storeFile } from '../uploads/uploads.repository.js';
+import { validateFile, type uploadSchema } from '../uploads/uploads.validation.js';
+import type { z } from 'zod';
+
+export const seekerPhotoUrl = (id: string | null | undefined) =>
+  id ? `/api/platform/profile-photos/${id}` : '';
 
 export async function getProfile(userId: string) {
   const user = await repository.findUserById(userId);
@@ -12,6 +19,7 @@ export async function getProfile(userId: string) {
   return {
     firstName: user.firstName,
     lastName: user.lastName,
+    photo: seekerPhotoUrl(profile?.photoId),
     accountEmail: user.email,
     email: profile?.contactEmail ?? user.email,
     phone: profile?.phone ?? '',
@@ -29,7 +37,7 @@ export async function getProfile(userId: string) {
 }
 
 export async function saveProfile(userId: string, input: ProfileInput) {
-  const { firstName, lastName, email, dateOfBirth, ...profile } = input;
+  const { firstName, lastName, email, dateOfBirth, photo: _photo, ...profile } = input;
   await repository.updateSeekerProfile(userId, { firstName, lastName }, {
     ...profile,
     contactEmail: email || null,
@@ -37,6 +45,25 @@ export async function saveProfile(userId: string, input: ProfileInput) {
   });
   return getProfile(userId);
 }
+export async function saveProfilePhoto(
+  userId: string,
+  input: Omit<z.infer<typeof uploadSchema>, 'purpose'>,
+) {
+  const bytes = validateFile({ ...input, purpose: 'photo' });
+  const id = randomUUID();
+  await storeFile({
+    id, userId, name: input.name, type: input.type,
+    purpose: 'seeker-photo', createdAt: new Date().toISOString(),
+  }, bytes);
+  await repository.updateSeekerPhoto(userId, id);
+  return getProfile(userId);
+}
+
+export async function removeProfilePhoto(userId: string) {
+  await repository.updateSeekerPhoto(userId, null);
+  return getProfile(userId);
+}
+
 export async function getAccount(userId: string) {
  const membership = await repository.getAccountAccess(userId);
  const access = membershipAccess(membership);

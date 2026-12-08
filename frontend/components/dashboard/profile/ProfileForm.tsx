@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthBoundary";
 import { accountApi } from "@/components/auth/auth-client";
 import { ProfileFormSkeleton } from "../loading/DashboardSkeleton";
+import DashboardAvatar from "../loading/DashboardAvatar";
 
 const emptyProfile = {
   firstName: "",
@@ -78,6 +79,9 @@ export default function ProfileForm({
   const [saveError, setSaveError] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -89,6 +93,7 @@ export default function ProfileForm({
           restored[field] =
             typeof data[field] === "string" ? (data[field] as string) : "";
         setValues(restored);
+        setPhoto(typeof data.photo === "string" ? data.photo : "");
         onCompletionChange(completionOf(restored));
       })
       .catch(() => {
@@ -104,6 +109,39 @@ export default function ProfileForm({
       active = false;
     };
   }, [onCompletionChange]);
+
+  async function updatePhoto(file: File | null) {
+    if (!auth || photoBusy) return;
+    if (file && (!["image/jpeg", "image/png"].includes(file.type) || file.size > 4 * 1024 * 1024)) {
+      setPhotoStatus("Choose a JPG or PNG image up to 4 MB.");
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoStatus("");
+    try {
+      const body = file ? {
+        name: file.name,
+        type: file.type,
+        content: await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1]);
+          reader.onerror = () => reject(new Error("Unable to read this image. Choose it again."));
+          reader.readAsDataURL(file);
+        }),
+      } : undefined;
+      const { data } = await accountApi<{ data: { photo: string } }>("care-seekers/me/photo", {
+        method: file ? "POST" : "DELETE",
+        csrfToken: auth.csrfToken,
+        body,
+      });
+      setPhoto(data.photo);
+      setPhotoStatus(file ? "Profile photo saved." : "Profile photo removed.");
+    } catch (issue) {
+      setPhotoStatus(issue instanceof Error ? issue.message : "Unable to update your profile photo.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
 
   function update(field: FieldName, value: string) {
     const next = { ...values, [field]: value };
@@ -210,9 +248,31 @@ export default function ProfileForm({
         }
       }}
     >
+      <FormSection title="Profile Photo" description="Your photo appears on your public care requests. Choose a JPG or PNG up to 4 MB.">
+        <div className="col-span-full flex flex-wrap items-center gap-4">
+          <DashboardAvatar src={photo} name="Your profile photo" initials={`${values.firstName[0] ?? ""}${values.lastName[0] ?? ""}` || "CS"} variant="blush" unoptimized />
+          <div className="min-w-0">
+            <input
+              type="file"
+              aria-label={photo ? "Replace profile photo" : "Upload profile photo"}
+              accept="image/jpeg,image/png"
+              disabled={photoBusy || busy}
+              className="block max-w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#fff1f5] file:px-3 file:py-2 file:font-semibold file:text-[#ad2452]"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) void updatePhoto(file);
+              }}
+            />
+            {photo && <button type="button" disabled={photoBusy || busy} onClick={() => void updatePhoto(null)} className="mt-2 text-sm font-semibold text-[#ad2452]">Remove photo</button>}
+            <p role="status" className="mt-1 text-sm text-[#5e6b65]">{photoBusy ? "Updating profile photo…" : photoStatus}</p>
+          </div>
+        </div>
+      </FormSection>
+
       <FormSection
         title="Personal Information"
-        description="Only shared with caregivers you choose to contact."
+        description="Your name appears on care requests you publish."
       >
         {field("firstName", "First Name", "text", "given-name")}
         {field("lastName", "Last Name", "text", "family-name")}
@@ -279,7 +339,7 @@ export default function ProfileForm({
         </p>
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || photoBusy}
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-3 rounded-lg bg-[#ff2f68] px-5 py-3 font-nunito text-sm font-semibold text-white transition-colors hover:bg-[#e92359] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff2f68]"
         >
           {busy
