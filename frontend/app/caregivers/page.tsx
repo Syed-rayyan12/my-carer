@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import CareSearchSection from "@/components/website/CareSearchSection";
 import CaregiverDirectory from "@/components/website/CaregiverDirectory";
+import CaregiverRegistrationButton from "@/components/website/CaregiverRegistrationButton";
 import PlatformPageHero from "@/components/website/PlatformPageHero";
 import WebsitePageShell from "@/components/website/WebsitePageShell";
 
@@ -47,5 +48,5 @@ export default function CaregiversPage() {
 
               {/* asli heart */}
               <img src="/images/heart.png" alt="" className="caregivers-heart-main relative" />
-            </span>)} animationPage="caregivers" label="Caregivers" title="A Smarter Way To Find And Provide Care" heartAfter="Way" description="My Carer is a trusted online platform designed to connect people who need care with qualified caregivers and care professionals." /><CareSearchSection /><CaregiverDirectory /></WebsitePageShell>;
+            </span>)} animationPage="caregivers" label="Caregivers" title="A Smarter Way To Find And Provide Care" heartAfter="Way" description="My Carer is a trusted online platform designed to connect people who need care with qualified caregivers and care professionals." actionContent={<CaregiverRegistrationButton />} /><CareSearchSection /><CaregiverDirectory /></WebsitePageShell>;
 }

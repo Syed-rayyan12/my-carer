@@ -9,7 +9,7 @@ export type PublicListing = {
   id: string; photo?: string; firstName?: string; lastName?: string; title?: string;
   location?: string; budgetPence?: number; createdAt?: string;
   postedBy?: string; description?: string; fundingType?: string; tasks?: string;
-  schedule?: string; frequency?: string; hours?: string; preferences?: string[];
+  schedule?: string; frequency?: string; hours?: string; contractType?: string; preferences?: string[];
   rating?: number | null; reviewCount?: number;
   reviews?: { id: string; author: string; body: string; rating: number; createdAt: string }[];
   professional?: { bio: string; location: string; hourlyRatePence: number; qualifications: string; services: string };
@@ -63,6 +63,7 @@ export default function PublicListingDetails({ item, caregivers, session, checki
         {item.postedBy && <p className="text-sm">Posted by <strong>{item.postedBy}</strong></p>}
         {[
           ['Care needed', request.description],
+          ['Contract type', item.contractType],
           ['Schedule', request.schedule],
           ['Tasks', request.tasks],
           ['Care preferences', item.preferences?.join(', ')],

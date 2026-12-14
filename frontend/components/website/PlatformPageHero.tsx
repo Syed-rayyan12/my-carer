@@ -11,6 +11,7 @@ type Props = {
   description: string;
   heartAfter?: string;
   action?: { label: string; href: string };
+  actionContent?: ReactNode;
 };
 
 export default function PlatformPageHero(props: Props) {

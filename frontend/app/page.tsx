@@ -14,8 +14,11 @@ import FeaturedOrganisations from '@/components/platform/FeaturedOrganisations';
 import LivePricing from '@/components/platform/LivePricing';
 import NewsletterSection from "@/components/website/NewsletterSection";
 import WebsiteFooter from "@/components/shared/WebsiteFooter";
+import { resolvePricingCategory } from "@/config/pricing";
 
-export default function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const pricingCategory = resolvePricingCategory((await searchParams).category);
+
   return (
     <HomePageMotion animationPage="home">
       <WebsiteHeader activePage="home" />
@@ -65,7 +68,7 @@ export default function HomePage() {
       <CareCTASection />
       <HowItWorksSection />
       <TechnologySection />
-      <LivePricing home />
+      <LivePricing key={pricingCategory} home initialCategory={pricingCategory} />
       <FeaturedOrganisations />
       <TestimonialsSection />
       <JournalSection />

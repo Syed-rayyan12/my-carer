@@ -48,9 +48,17 @@ const categories = [
       "From your first recruitment listing to a multi-branch agency. Find the right level for your organisation.",
   },
 ] as const;
-export default function LivePricing({ home = false }: { home?: boolean }) {
+type PricingCategory = (typeof categories)[number]["id"];
+
+export default function LivePricing({
+  home = false,
+  initialCategory = "CAREGIVER",
+}: {
+  home?: boolean;
+  initialCategory?: PricingCategory;
+}) {
   const [plans, setPlans] = useState<PricingPlan[]>([]);
-  const [category, setCategory] = useState("CAREGIVER");
+  const [category, setCategory] = useState(initialCategory);
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [selected, setSelected] = useState<{
     plan: PricingPlan;

@@ -11,6 +11,10 @@ export type PlanId =
   | "AGENCY_ENTERPRISE"
   | "FAMILY_FREE";
 export type BillingInterval = "monthly" | "annual";
+export function resolvePricingCategory(category: string | string[] | undefined) {
+  return category === "CARE_HOME" || category === "CARE_AGENCY" ? category : "CAREGIVER";
+}
+
 export const registrationRole = (id: PlanId): 'CARE_SEEKER' | 'CAREGIVER' =>
   id === 'FAMILY_FREE' ? 'CARE_SEEKER' : 'CAREGIVER';
 export type PricingPlan = {

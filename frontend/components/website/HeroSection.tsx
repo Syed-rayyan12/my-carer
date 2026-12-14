@@ -68,7 +68,7 @@ function useEdgePath(src: string, gap = 16) {
   return edge;
 }
 
-export default function HeroSection({ variant = "home", label, title, description, action, heart, withSearch = variant === "home", animationPage = variant === "about" ? "about" : "home" }: {
+export default function HeroSection({ variant = "home", label, title, description, action, actionContent, heart, withSearch = variant === "home", animationPage = variant === "about" ? "about" : "home" }: {
   heart: ReactNode;
   withSearch?: boolean;
   variant?: "home" | "about" | "page";
@@ -78,6 +78,7 @@ export default function HeroSection({ variant = "home", label, title, descriptio
   description?: string;
   heartAfter?: string;
   action?: { label: string; href: string };
+  actionContent?: ReactNode;
 }) {
   const edge = useEdgePath("/images/home-hero.png", 6);
   const isTechnology = animationPage === "technology";
@@ -111,7 +112,7 @@ export default function HeroSection({ variant = "home", label, title, descriptio
             {settings.heart.enabled ? heart : null}
           </h1>
 
-          <p className={["hero-description max-w-[610px] m-[0_0_28px] text-[#46505e] leading-[1.75] max-[1024px]:ml-[auto] max-[1024px]:mr-[auto] max-[1024px]:text-[14px] max-[520px]:text-[15px] font-nunito font-medium text-[18px]", variant !== "home" && !action ? "max-[1024px]:mb-0" : ""].join(" ")}>
+          <p className={["hero-description max-w-[610px] m-[0_0_28px] text-[#46505e] leading-[1.75] max-[1024px]:ml-[auto] max-[1024px]:mr-[auto] max-[1024px]:text-[14px] max-[520px]:text-[15px] font-nunito font-medium text-[18px]", variant !== "home" && !action && !actionContent ? "max-[1024px]:mb-0" : ""].join(" ")}>
             {description ?? "Find qualified, verified caregivers in your local area. Whether you need specialist care, companionship or everyday support, My Carer helps you find the right person for your needs."}
           </p>
 
@@ -137,6 +138,7 @@ export default function HeroSection({ variant = "home", label, title, descriptio
           </div>
           )}
           {variant !== "home" && action && <Link href={action.href} className="hero-button inline-flex min-h-11 items-center rounded-[5px] bg-[#ff2f68] px-5 font-nunito text-[14px] font-medium text-white transition-colors hover:bg-[#e92359]">{action.label}</Link>}
+          {actionContent}
 
         </div>
 

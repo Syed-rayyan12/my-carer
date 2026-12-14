@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import PlatformPageHero from "@/components/website/PlatformPageHero";
 import PricingPlans from "@/components/website/PricingPlans";
 import WebsitePageShell from "@/components/website/WebsitePageShell";
+import { resolvePricingCategory } from "@/config/pricing";
 
 export const metadata: Metadata = { title: "Pricing | My Carer", description: "Compare Individual Carer, Care Home and Care Agency packages, with six months free on paid plans." };
 
-export default function PricingPage() {
+export default async function PricingPage({ searchParams }: PageProps<"/pricing">) {
+  const category = resolvePricingCategory((await searchParams).category);
   return <WebsitePageShell activePage="pricing"><PlatformPageHero heart={(<span className="absolute top-0 right-7 mt-1 max-[1024px]:absolute! max-[1024px]:top-12! max-[1024px]:right-7! max-[1024px]:left-auto! max-[1024px]:translate-x-0 max-[1024px]:h-10! max-[1024px]:w-10! max-[1024px]:[--hero-heart-rise-distance:36px] block h-[var(--hero-heart-size)] w-[var(--hero-heart-size)] justify-self-center self-start pointer-events-none" aria-hidden="true">
               <style>{`
     @keyframes pricing-heart-main-pulse {
@@ -46,5 +48,5 @@ export default function PricingPage() {
 
               {/* asli heart */}
               <img src="/images/heart.png" alt="" className="pricing-heart-main relative" />
-            </span>)} animationPage="pricing" label="Pricing" title="Simple, Transparent Pricing" heartAfter="Simple" description="Find the right package for your care career or organisation. Start with six months free on every paid plan." /><PricingPlans /></WebsitePageShell>;
+            </span>)} animationPage="pricing" label="Pricing" title="Simple, Transparent Pricing" heartAfter="Simple" description="Find the right package for your care career or organisation. Start with six months free on every paid plan." /><PricingPlans key={category} initialCategory={category} /></WebsitePageShell>;
 }

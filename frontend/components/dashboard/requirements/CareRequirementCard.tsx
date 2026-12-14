@@ -16,7 +16,7 @@ export default function CareRequirementCard({ requirement, onClose, onResponses,
   return (
     <article className={`rounded-[18px] border border-[#e5e2dc] px-6 pt-6 pb-6 max-[640px]:px-4 ${active ? "bg-white" : "bg-white/70"}`}>
       <div className="flex items-start justify-between gap-4">
-        <div><h2 className={`font-commissioner text-xl font-bold ${active ? "text-[#202925]" : "text-[#525a56]"}`}>{requirement.title}</h2><p className="font-nunito text-sm text-[#555]">Posted {formatRequirementDate(requirement.postedAt)}</p></div>
+        <div><h2 className={`font-commissioner text-xl font-bold ${active ? "text-[#202925]" : "text-[#525a56]"}`}>{requirement.title}</h2>{requirement.contractType && <span className="inline-block rounded-full bg-[#ffebf1] px-3 py-1 text-sm text-[#ad2452]">{requirement.contractType}</span>}<p className="font-nunito text-sm text-[#555]">Posted {formatRequirementDate(requirement.postedAt)}</p></div>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-nunito text-sm ${active ? "bg-[#ffebf1] text-[#ff2f68]" : "bg-[#f0eeea] text-[#88918d]"}`}><span className={`size-1.5 rounded-full ${active ? "bg-[#ff2f68]" : "bg-[#a1aaa6]"}`} />{active ? "Active" : "Closed"}</span>
       </div>
       <dl className="mt-6 mb-7 grid grid-cols-[0.8fr_1.2fr_1.4fr_1fr] gap-4 max-[1000px]:grid-cols-2 max-[500px]:grid-cols-1">

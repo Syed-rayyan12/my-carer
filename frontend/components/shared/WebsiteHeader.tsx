@@ -17,6 +17,13 @@ const navigation = [
   { label: "Contact", href: "/contact", key: "contact" as PageKey },
 ];
 
+const platformNavigation = [
+  { label: "Caregivers", href: "/caregivers", key: "caregivers" },
+  { label: "Care Seekers", href: "/care-seekers", key: "care-seekers" },
+  { label: "Care Homes", href: "/pricing?category=CARE_HOME#pricing", key: "care-homes" },
+  { label: "Care Agency", href: "/pricing?category=CARE_AGENCY#pricing", key: "care-agency" },
+];
+
 function NavigationLinks({ activePage, onNavigate }: { activePage?: PageKey; onNavigate: () => void }) {
   const linkClass = "whitespace-nowrap rounded-md py-2 font-commissioner text-[16px] font-medium transition-colors hover:text-[#ff2f68]";
   return (
@@ -32,9 +39,9 @@ function NavigationLinks({ activePage, onNavigate }: { activePage?: PageKey; onN
         </summary>
         <div className="mt-2 hidden min-w-[205px] rounded-lg border border-[#f1e5e8] bg-white p-2 shadow-lg group-open:block xl:absolute xl:left-0 xl:top-full">
           <Link href="/blogs" onClick={onNavigate} className="block rounded-md px-3 py-2 font-commissioner text-[16px] text-[#101929] hover:bg-[#fff1f4] hover:text-[#ff2f68]">Blog &amp; Resources</Link>
-          <Link href="/caregivers" onClick={onNavigate} className="block rounded-md px-3 py-2 font-commissioner text-[16px] text-[#101929] hover:bg-[#fff1f4] hover:text-[#ff2f68]">Caregivers</Link>
-          <Link href="/care-seekers" onClick={onNavigate} className="block rounded-md px-3 py-2 font-commissioner text-[16px] text-[#101929] hover:bg-[#fff1f4] hover:text-[#ff2f68]">Care Seekers</Link>
-          <Link href="/pricing#local-authority" onClick={onNavigate} className="block rounded-md px-3 py-2 font-commissioner text-[16px] text-[#101929] hover:bg-[#fff1f4] hover:text-[#ff2f68]">Care Homes</Link>
+          {platformNavigation.map((item) => (
+            <Link key={item.key} href={item.href} onClick={onNavigate} className="block rounded-md px-3 py-2 font-commissioner text-[16px] text-[#101929] hover:bg-[#fff1f4] hover:text-[#ff2f68]">{item.label}</Link>
+          ))}
         </div>
       </details>
       {navigation.slice(2).map((item) => (
@@ -133,7 +140,7 @@ export default function WebsiteHeader({ activePage }: { activePage?: PageKey }) 
             {navigation.slice(0, 2).map((item) => <Link key={item.key} href={item.href} onClick={closeMenu} aria-current={activePage === item.key ? "page" : undefined} className={["mb-1 flex min-h-12 items-center justify-between rounded-xl px-4 font-commissioner text-[16px] font-medium", activePage === item.key ? "bg-[#fff1f4] text-[#ff2f68]" : "text-[#101929] hover:bg-[#f7f8fa]"].join(" ")}>{item.label}<ArrowRight size={17} className="text-[#ff2f68]" /></Link>)}
             <div className="my-3 rounded-xl border border-[#ffd0dc] bg-[#fff1f4]/50 p-2">
               <p className="px-3 py-2 font-nunito text-[12px] font-bold uppercase tracking-wider text-[#626b78]">Platform</p>
-              {[{ label: "Caregivers", href: "/caregivers", key: "caregivers" }, { label: "Care Seekers", href: "/care-seekers", key: "care-seekers" }, { label: "Care Homes", href: "/pricing#local-authority", key: "care-homes" }].map((item) => <Link key={item.key} href={item.href} onClick={closeMenu} aria-current={activePage === item.key ? "page" : undefined} className={["flex min-h-11 items-center justify-between rounded-lg px-3 font-commissioner text-[16px] font-medium", activePage === item.key ? "bg-white text-[#ff2f68]" : "hover:bg-white"].join(" ")}>{item.label}<ArrowRight size={16} className="text-[#ff2f68]" /></Link>)}
+              {platformNavigation.map((item) => <Link key={item.key} href={item.href} onClick={closeMenu} aria-current={activePage === item.key ? "page" : undefined} className={["flex min-h-11 items-center justify-between rounded-lg px-3 font-commissioner text-[16px] font-medium", activePage === item.key ? "bg-white text-[#ff2f68]" : "hover:bg-white"].join(" ")}>{item.label}<ArrowRight size={16} className="text-[#ff2f68]" /></Link>)}
             </div>
             {[...navigation.slice(2), { label: "Pricing", href: "/pricing", key: "pricing" }, { label: "FAQs", href: "/faqs", key: "faqs" }, { label: "Blog & Resources", href: "/blogs", key: "blogs" }].map((item) => <Link key={item.key} href={item.href} onClick={closeMenu} aria-current={activePage === item.key ? "page" : undefined} className={["mb-1 flex min-h-12 items-center justify-between rounded-xl px-4 font-commissioner text-[16px] font-medium", activePage === item.key ? "bg-[#fff1f4] text-[#ff2f68]" : "hover:bg-[#f7f8fa]"].join(" ")}>{item.label}<ArrowRight size={17} className="text-[#ff2f68]" /></Link>)}
           </nav>

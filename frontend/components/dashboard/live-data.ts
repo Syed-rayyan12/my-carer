@@ -62,6 +62,7 @@ export function requirementRecord(item: LiveRequest): CareRequirement {
     careType: str("careType", item.tasks),
     location: item.location,
     recipient: str("recipient", "Other"),
+    contractType: str("contractType"),
     startDate: str("startDate"),
     frequency: str("frequency", "Flexible"),
     preferredTimes: list("preferredTimes"),

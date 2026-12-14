@@ -19,7 +19,7 @@ function Hearts({ rating }: { rating: number }) {
 
 export default function CareRequestCard({ item, onView }: { item: PublicListing; onView: () => void }) {
   const initials = item.postedBy?.split(/\s+/).slice(0, 2).map((word) => word[0]).join("") || "CS";
-  const tags = [...new Set([...(item.tasks?.split(/[,\n]/) ?? []), ...(item.preferences ?? [])].map((tag) => tag.trim()).filter(Boolean))];
+  const tags = [...new Set([item.contractType ?? "", ...(item.tasks?.split(/[,\n]/) ?? []), ...(item.preferences ?? [])].map((tag) => tag.trim()).filter(Boolean))];
   const visibleTags = tags.slice(0, 5);
   const hours = Number(item.hours);
 

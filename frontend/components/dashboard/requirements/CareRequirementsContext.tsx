@@ -11,6 +11,7 @@ export type CareRequirement = {
   careType: string;
   location: string;
   recipient: string;
+  contractType?: string;
   startDate: string;
   frequency: string;
   preferredTimes: string[];
