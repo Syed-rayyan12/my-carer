@@ -43,7 +43,7 @@ export default function CareRequestCard({ item, onView }: { item: PublicListing;
       </p>
       {(hours > 0 || item.frequency || item.schedule) && (
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold">
-          {Number.isFinite(hours) && hours > 0 && <span className="inline-flex items-center gap-1.5"><Clock3 size={14} aria-hidden="true" className="text-[#ff2f68]" />{Math.round(hours * 60)} min visits</span>}
+          {Number.isFinite(hours) && hours > 0 && <span className="inline-flex items-center gap-1.5"><Clock3 size={14} aria-hidden="true" className="text-[#ff2f68]" />{hours} {hours === 1 ? "hour" : "hours"} per {item.hoursUnit ?? "visit"}</span>}
           {(item.frequency || item.schedule) && <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} aria-hidden="true" className="shrink-0 text-[#ff2f68]" />{item.frequency || item.schedule}</span>}
         </div>
       )}

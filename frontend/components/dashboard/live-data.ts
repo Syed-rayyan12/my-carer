@@ -15,6 +15,7 @@ export function directoryPerson(person: LiveCaregiver): DirectoryCaregiver {
     initials: `${person.firstName[0] ?? ""}${person.lastName[0] ?? ""}`,
     image: person.photo ?? "",
     specialty: p?.services || "Caregiver",
+    travelRadiusMiles: p?.travelRadiusMiles,
     location: p?.location ?? "",
     hourlyRate: (p?.hourlyRatePence ?? 0) / 100,
     rating: ratings.length
@@ -67,6 +68,7 @@ export function requirementRecord(item: LiveRequest): CareRequirement {
     frequency: str("frequency", "Flexible"),
     preferredTimes: list("preferredTimes"),
     hours: str("hours"),
+    hoursUnit: d.hoursUnit === "week" || d.hoursUnit === "month" ? d.hoursUnit : "visit",
     budget: str("budget", String(item.budgetPence / 100)),
     description: item.description,
     preferences: list("preferences"),

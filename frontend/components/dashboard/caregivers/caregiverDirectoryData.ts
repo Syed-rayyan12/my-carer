@@ -1,4 +1,5 @@
 export type DirectoryCaregiver = {
+  travelRadiusMiles?: number;
   qualifications?: string[];
   id: string;
   name: string;

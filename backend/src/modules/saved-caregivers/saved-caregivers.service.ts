@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { profilePhoto } from '../caregivers/public-profile.js';
+import { membershipAccess } from '../membership/plan-policy.js';
 import { publicCaregiver } from '../caregivers/directory-policy.js';
 import { pagination, paginated } from '../shared/pagination.validation.js';
 import { ApiError } from '../../utils/ApiError.js';
@@ -8,12 +11,16 @@ import { identity, publicProfessional } from '../shared/user-select.js';
 
 export async function getSaved(context: OperationInput) {
   const { page, limit, skip, take } = pagination(context.query);
+  const minMiles = z.coerce.number().int().min(0).max(500).default(0).parse(context.query.minMiles);
   return {
     statusCode: 200,
     body: paginated(
       (
         await repository.findManySavedCaregiver({
-          where: { userId: context.user!.id },
+          where: {
+            userId: context.user!.id,
+            ...(minMiles ? { caregiver: { professional: { travelRadiusMiles: { gte: minMiles } } } } : {}),
+          },
           skip,
           take,
           orderBy: { caregiverId: 'asc' },
@@ -22,14 +29,19 @@ export async function getSaved(context: OperationInput) {
               select: {
                 ...identity,
                 membership: { include: { plan: true } },
-                professional: { select: publicProfessional },
+                professional: { select: { ...publicProfessional, details: true } },
                 verifications: { where: { status: 'APPROVED' }, select: { kind: true } },
                 reviewsReceived: { where: { visible: true }, select: { rating: true } },
               },
             },
           },
         })
-      ).map((row) => ({ ...row, caregiver: publicCaregiver(row.caregiver) })),
+      ).map(({ caregiver, ...row }) => {
+        const { details, ...fields } = caregiver.professional ?? {};
+        const safe = publicCaregiver({ ...caregiver, professional: caregiver.professional ? fields : null });
+        const photo = membershipAccess(caregiver.membership).entitlements.bio === true ? profilePhoto(details) : '';
+        return { ...row, caregiver: { ...safe, photo } };
+      }),
       page,
       limit,
     ),

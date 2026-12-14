@@ -13,6 +13,7 @@ type Response<T> = { data: T; pagination?: Pagination };
 export async function loadWorkspacePage(
   pathname: string,
   page: number,
+  minMiles = 0,
 ): Promise<PageResult> {
   const result: Partial<WorkspaceSnapshot> = {};
   let pagination: Pagination | null = null;
@@ -145,7 +146,7 @@ export async function loadWorkspacePage(
         Response<
           (WorkspaceSnapshot["saved"][number] & { caregiver: LiveCaregiver })[]
         >
-      >(`platform/saved?page=${page}&limit=25`).then((r) => {
+      >(`platform/saved?page=${page}&limit=25&minMiles=${minMiles}`).then((r) => {
         result.saved = r.data.map((s) => ({ caregiverId: s.caregiverId }));
         result.caregivers = r.data.map((s) => s.caregiver);
         pagination = r.pagination ?? null;

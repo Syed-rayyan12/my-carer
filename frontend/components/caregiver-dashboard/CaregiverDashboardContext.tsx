@@ -99,6 +99,7 @@ function useCaregiverState() {
           })),
       references: old?.references ?? [],
       hourlyRate: p.hourlyRatePence / 100,
+      travelRadiusMiles: p.travelRadiusMiles,
       mileageRate: old?.mileageRate,
     };
   }, [
@@ -110,6 +111,7 @@ function useCaregiverState() {
     p.bio,
     p.experience,
     p.hourlyRatePence,
+    p.travelRadiusMiles,
     p.location,
     p.qualifications,
   ]);
@@ -177,6 +179,7 @@ function useCaregiverState() {
           .join("\n"),
         bio: value.about,
         location: personal.city,
+        travelRadiusMiles: value.travelRadiusMiles ?? p.travelRadiusMiles,
         hourlyRatePence: Math.round((value.hourlyRate ?? 0) * 100),
         experience: String(value.yearsExperience),
         qualifications: value.qualifications.map((q) => q.name).join("\n"),

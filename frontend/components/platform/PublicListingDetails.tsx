@@ -9,7 +9,7 @@ export type PublicListing = {
   id: string; photo?: string; firstName?: string; lastName?: string; title?: string;
   location?: string; budgetPence?: number; createdAt?: string;
   postedBy?: string; description?: string; fundingType?: string; tasks?: string;
-  schedule?: string; frequency?: string; hours?: string; contractType?: string; preferences?: string[];
+  schedule?: string; frequency?: string; hours?: string; hoursUnit?: "visit" | "week" | "month"; contractType?: string; preferences?: string[];
   rating?: number | null; reviewCount?: number;
   reviews?: { id: string; author: string; body: string; rating: number; createdAt: string }[];
   professional?: { bio: string; location: string; hourlyRatePence: number; qualifications: string; services: string };

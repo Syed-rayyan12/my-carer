@@ -2,7 +2,7 @@ export type CaregiverExperience = { id: string; title: string; employer: string;
 export type CaregiverQualification = { id: string; name: string; institution: string; year: string; fileName: string; fileUrl?: string; local?: boolean };
 export type CaregiverReference = { id: string; name: string; relationship: string; email: string; phone: string; date?: string };
 export type CaregiverPersonalInfo = { firstName: string; lastName: string; email: string; phone: string; dob: string; gender: string; address: string; city: string; postcode: string };
-export type CaregiverProfile = { hourlyRate?: number; mileageRate?: number; personal: CaregiverPersonalInfo; photo: string; about: string; yearsExperience: number; experiences: CaregiverExperience[]; qualifications: CaregiverQualification[]; references: CaregiverReference[] };
+export type CaregiverProfile = { travelRadiusMiles?: number; hourlyRate?: number; mileageRate?: number; personal: CaregiverPersonalInfo; photo: string; about: string; yearsExperience: number; experiences: CaregiverExperience[]; qualifications: CaregiverQualification[]; references: CaregiverReference[] };
 export const initialCaregiverProfile: CaregiverProfile = {
   personal: { firstName: "Sarah", lastName: "Mitchell", email: "", phone: "", dob: "", gender: "", address: "", city: "Manchester", postcode: "" }, photo: "/images/image-cute.png",
   about: "I am a compassionate and experienced caregiver with over 5 years of experience supporting elderly clients with personal care, mobility and companionship. I believe in building trusting relationships and providing respectful, reliable care tailored to each person's needs.", yearsExperience: 5,

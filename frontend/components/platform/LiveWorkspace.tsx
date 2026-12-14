@@ -44,7 +44,9 @@ function useWorkspaceState() {
   const invalidatePending = useCallback(() => {
     generation.current++;
   }, []);
-  const routeKey = pathname + ":" + page;
+  const [travelFilter, setTravelFilter] = useState(0);
+  const minMiles = pathname.includes("/saved-caregivers") ? travelFilter : 0;
+  const routeKey = pathname + ":" + page + ":" + minMiles;
   const [loadedFor, setLoadedFor] = useState("");
   const [loadedSnapshot, setSnapshot] = useState(empty);
   const snapshot = loadedFor === routeKey ? loadedSnapshot : empty;
@@ -59,7 +61,7 @@ function useWorkspaceState() {
   const messageCursor = useRef<string | undefined>(undefined);
   const refresh = useCallback(async () => {
     const current = ++generation.current;
-    const result = await loadWorkspacePage(pathname, page);
+    const result = await loadWorkspacePage(pathname, page, minMiles);
     if (current !== generation.current) return;
     setSnapshot(current => ({
       ...empty,
@@ -71,7 +73,7 @@ function useWorkspaceState() {
     setPagination(result.pagination);
     setError("");
     setReady(true);
-  }, [pathname, page, routeKey]);
+  }, [pathname, page, routeKey, minMiles]);
   const currentRefresh = useRef(refresh);
   useEffect(() => {
     currentRefresh.current = refresh;
@@ -169,6 +171,11 @@ function useWorkspaceState() {
     pagination,
     page,
     setPage,
+    minMiles,
+    setMinMiles: (value: number) => {
+      setPage(1);
+      setTravelFilter(value);
+    },
     ready: ready && loadedFor === routeKey,
     error: loadedFor === routeKey ? error : "",
     setError,

@@ -1,5 +1,5 @@
 import { pagination } from '../shared/pagination.validation.js';
-import { contractTypeSchema } from './care-requests.validation.js';
+import { contractTypeSchema, hoursUnitSchema } from './care-requests.validation.js';
 
 import type { OperationInput } from '../shared/operation.types.js';
 import * as repository from './care-requests.public.repository.js';
@@ -44,6 +44,7 @@ export async function getOpenRequests(context: OperationInput) {
       postedBy: `${owner.firstName} ${owner.lastName}`.trim(),
       photo: seekerPhotoUrl(owner.profile?.photoId),
       frequency: typeof fields.frequency === 'string' ? fields.frequency : '',
+      hoursUnit: hoursUnitSchema.safeParse(fields.hoursUnit).data ?? 'visit',
       hours: typeof fields.hours === 'string' ? fields.hours : '',
       contractType: contractTypeSchema.safeParse(fields.contractType).data ?? '',
       preferences: Array.isArray(fields.preferences)

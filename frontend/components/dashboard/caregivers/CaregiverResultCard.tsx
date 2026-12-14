@@ -8,7 +8,7 @@ export default function CaregiverResultCard({ caregiver, saved, onViewProfile, o
   return (
     <article className="flex h-full min-w-0 flex-col rounded-[18px] border border-[#e5e2dc] bg-white p-5 max-[450px]:p-4">
       <div className="flex items-start gap-4">
-        <DashboardAvatar src={caregiver.image} name={caregiver.name} initials={caregiver.initials} variant={variant === "saved" ? "pink" : "soft"} className={variant === "saved" ? "size-14" : "size-[62px]"} />
+        <DashboardAvatar unoptimized={variant === "saved"} src={caregiver.image} name={caregiver.name} initials={caregiver.initials} variant={variant === "saved" ? "pink" : "soft"} className={variant === "saved" ? "size-14" : "size-[62px]"} />
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-1.5 font-nunito text-[18px] leading-snug font-bold text-[#202925]"><span>{caregiver.name}</span>{caregiver.verified && <BadgeCheck size={17} className="shrink-0 text-[#ff2f68]" aria-label="Verified caregiver" />}</h3>
           <p className="mt-1 font-nunito text-sm leading-relaxed text-[#64716b]">{caregiver.specialty}</p>
@@ -16,6 +16,11 @@ export default function CaregiverResultCard({ caregiver, saved, onViewProfile, o
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"><span className="flex items-center gap-1.5 font-nunito text-[14.4px] text-[#64716b]"><MapPin size={17} className="shrink-0" />{caregiver.location}</span><span className="font-nunito text-base font-semibold text-black">£{formatCaregiverRate(caregiver.hourlyRate)}<small className="text-sm font-normal">/hour</small></span></div>
+      {variant === "saved" && <p className="mt-2 font-nunito text-sm text-[#475467]">
+        {caregiver.travelRadiusMiles
+          ? "Travels up to " + caregiver.travelRadiusMiles + (caregiver.travelRadiusMiles === 1 ? " mile" : " miles")
+          : "Travel radius not specified"}
+      </p>}
       <div className="mt-4 flex min-h-[58px] flex-wrap content-start gap-1.5">{caregiver.careTypes.map(type => <span className="rounded-full bg-[#ffebf1] px-3 py-1 font-nunito text-[11px] text-[#343434]" key={type}>{type}</span>)}</div>
       {caregiver.verified && <p className="mt-3 mb-5 flex items-center gap-1.5 font-nunito text-xs text-[#ff2f68]"><ShieldCheck size={16} />Verified Profile</p>}
       {variant === "saved" ? <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">

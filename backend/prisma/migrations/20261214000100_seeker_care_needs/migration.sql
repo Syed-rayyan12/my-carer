@@ -1,0 +1,3 @@
+ALTER TABLE "CareSeekerProfile"
+  ADD COLUMN "conditions" VARCHAR(2000) NOT NULL DEFAULT '',
+  ADD COLUMN "careNeeds" VARCHAR(2000) NOT NULL DEFAULT '';

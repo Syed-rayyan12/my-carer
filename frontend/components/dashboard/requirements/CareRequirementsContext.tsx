@@ -16,6 +16,7 @@ export type CareRequirement = {
   frequency: string;
   preferredTimes: string[];
   hours: string;
+  hoursUnit: "visit" | "week" | "month";
   budget: string;
   description: string;
   preferences: string[];

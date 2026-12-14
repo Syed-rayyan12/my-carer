@@ -17,6 +17,8 @@ const emptyProfile = {
   address: "",
   postcode: "",
   about: "",
+  conditions: "",
+  careNeeds: "",
   emergencyName: "",
   relationship: "",
   emergencyPhone: "",
@@ -316,6 +318,21 @@ export default function ProfileForm({
             Shown on your care requirements.
           </p>
         </div>
+      </FormSection>
+
+      <FormSection
+        title="Conditions and care requirements"
+        description="Optional and private. List one item per line. These details stay off public care requests."
+      >
+        {(["conditions", "careNeeds"] as const).map(key => (
+          <label key={key} className="font-nunito text-sm font-semibold text-[#202925]">
+            {key === "conditions" ? "Health conditions" : "Support needed"}
+            <textarea rows={5} maxLength={2000} name={key} value={values[key]}
+              onChange={event => update(key, event.target.value)}
+              placeholder={key === "conditions" ? "e.g. Arthritis" : "e.g. Help dressing or preparing meals"}
+              className="mt-2 block w-full resize-y rounded-lg border border-[#e5e2dc] px-3.5 py-3 font-normal focus:border-[#ff2f68]" />
+          </label>
+        ))}
       </FormSection>
 
       <FormSection

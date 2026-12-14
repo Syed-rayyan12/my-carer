@@ -29,6 +29,8 @@ export default function CareRequirementForm({ requirement }: { requirement?: Car
   const [startDate, setStartDate] = useState(requirement?.startDate ?? "");
   const [frequency, setFrequency] = useState(requirement?.frequency ?? "Weekly");
   const [times, setTimes] = useState(requirement?.preferredTimes ?? ["Morning"]);
+  const [hoursUnit, setHoursUnit] = useState<CareRequirement["hoursUnit"]>(requirement?.hoursUnit ?? "visit");
+  const maxHours = { visit: 24, week: 168, month: 744 }[hoursUnit];
   const [hours, setHours] = useState(requirement?.hours ?? "");
   const [budget, setBudget] = useState(requirement?.budget ?? "20");
   const [description, setDescription] = useState(requirement?.description ?? "");
@@ -78,11 +80,11 @@ export default function CareRequirementForm({ requirement }: { requirement?: Car
       if (!times.length) { setError("Please choose at least one preferred time."); return; }
       if (!/^\d+(?:\.\d{1,2})?(?:[–-]\d+(?:\.\d{1,2})?)?$/.test(budget.trim()) || budget.trim().split(/[–-]/).some(value => Number(value) <= 0)) { setError("Enter a positive hourly budget, such as 20 or 18–22."); return; }
       const recipientName = ({ Myself: "Myself", Parent: "Mum", Partner: "My Partner", Child: "My Child", Other: "a Loved One" } as Record<string, string>)[recipient];
-      const unchangedSchedule = requirement && requirement.frequency === frequency && requirement.hours === hours && requirement.preferredTimes.join() === times.join();
+      const unchangedSchedule = requirement && requirement.frequency === frequency && requirement.hours === hours && requirement.hoursUnit === hoursUnit && requirement.preferredTimes.join() === times.join();
       const input: RequirementInput = {
         title: requirement && requirement.careType === careType && requirement.recipient === recipient ? requirement.title : `${careType} for ${recipientName}`,
-        careType, location: location.trim(), recipient, contractType: contractType || undefined, startDate, frequency, preferredTimes: times, hours, budget: budget.trim(), description: description.trim(), preferences,
-        schedule: unchangedSchedule ? requirement.schedule : `${frequency}: ${times.join(", ")} · ${hours} hours per visit`,
+        careType, location: location.trim(), recipient, contractType: contractType || undefined, startDate, frequency, preferredTimes: times, hours, hoursUnit, budget: budget.trim(), description: description.trim(), preferences,
+        schedule: unchangedSchedule ? requirement.schedule : `${frequency}: ${times.join(", ")} · ${Number(hours)} ${Number(hours) === 1 ? "hour" : "hours"} per ${hoursUnit}`,
       };
       const saved = requirement ? await updateRequirement(requirement.id, input) : await createRequirement(input);
       if (!saved) return;
@@ -102,7 +104,18 @@ export default function CareRequirementForm({ requirement }: { requirement?: Car
         </label>
         <ChoiceGroup legend="How often do you need care?" options={["Daily", "Weekly", "One-off", "Flexible"]} selected={[frequency]} onSelect={setFrequency} />
         <div className="col-span-2 max-[700px]:col-span-1"><ChoiceGroup legend="Preferred Times" options={["Morning", "Afternoon", "Evening", "Overnight"]} selected={times} onSelect={toggleTime} multiple /></div>
-        <div><label className="flex flex-col gap-1.5 font-nunito text-base font-semibold text-black" htmlFor="requirement-hours">How many hours?<input id="requirement-hours" type="number" min="0.5" max="24" step="0.5" className="h-[46px] w-full rounded-lg border border-[#e5e2dc] px-3.5 text-sm font-normal text-[#525252] outline-none placeholder:text-[#525252] focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10" placeholder="Enter hours" required value={hours} onChange={event => setHours(event.target.value)} aria-describedby="requirement-hours-hint" /></label><p id="requirement-hours-hint" className="mt-1.5 font-nunito text-xs text-[#8d9692]">Hours per visit</p></div>
+        <div><label className="flex flex-col gap-1.5 font-nunito text-base font-semibold text-black" htmlFor="requirement-hours">How many hours?</label>
+          <div className="mt-1.5 flex gap-2">
+            <input id="requirement-hours" type="number" min="0.5" max={maxHours} step="0.5" className="h-[46px] min-w-0 flex-1 rounded-lg border border-[#e5e2dc] px-3.5 text-sm font-normal text-[#525252] outline-none placeholder:text-[#525252] focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10" placeholder="Enter hours" required value={hours} onChange={event => setHours(event.target.value)} aria-describedby="requirement-hours-hint" />
+            <select aria-label="Hours period" value={hoursUnit}
+              className="h-[46px] rounded-lg border border-[#e5e2dc] bg-white px-3 text-sm focus:border-[#ff2f68]"
+              onChange={event => setHoursUnit(event.target.value as CareRequirement["hoursUnit"])}>
+              <option value="visit">Per visit</option>
+              <option value="week">Per week</option>
+              <option value="month">Per month</option>
+            </select>
+          </div>
+          <p id="requirement-hours-hint" className="mt-1.5 font-nunito text-xs text-[#8d9692]">0.5 to {maxHours} hours per {hoursUnit}, in half-hour steps.</p></div>
         <div><label className="mb-1.5 block font-nunito text-base font-semibold text-black" htmlFor="requirement-budget">Budget</label><div className="flex h-[46px] items-center gap-0.5 rounded-lg border border-[#e5e2dc] px-3.5 text-sm text-[#525252] focus-within:border-[#ff2f68] focus-within:ring-2 focus-within:ring-[#ff2f68]/10"><span aria-hidden="true">£</span><input id="requirement-budget" className="w-full min-w-0 bg-transparent outline-none" inputMode="decimal" required value={budget} onChange={event => setBudget(event.target.value)} aria-describedby="requirement-budget-hint" /></div><p id="requirement-budget-hint" className="mt-1.5 font-nunito text-xs text-[#8d9692]">Per hour</p></div>
         <label className="col-span-2 flex flex-col gap-1.5 font-nunito text-base font-semibold text-black max-[700px]:col-span-1" htmlFor="requirement-description">Tell us more about your requirements<textarea id="requirement-description" className="min-h-[116px] w-full resize-y rounded-lg border border-[#e5e2dc] px-3.5 py-3 font-nunito text-sm font-normal text-[#525252] outline-none placeholder:text-[#525252] focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10" placeholder="Please provide any additional information that could help caregivers understand the support you need." maxLength={4000} value={description} onChange={event => setDescription(event.target.value)} /><span className="self-end text-sm font-normal text-[#525252]">{description.length} / 4,000 characters</span></label>
         <fieldset className="col-span-2 pt-1 max-[700px]:col-span-1"><legend className="mb-3 font-nunito text-base font-semibold text-black">Additional Preferences</legend><div className="grid grid-cols-3 gap-x-5 gap-y-2 max-[1000px]:grid-cols-2 max-[500px]:grid-cols-1">{additionalPreferences.map(preference => <label key={preference} className="flex items-center gap-2.5 font-nunito text-base font-normal text-[#525252]"><input type="checkbox" className="size-4 rounded border-[#64716b] accent-[#ff2f68]" disabled={preferences.length >= 30 && !preferences.includes(preference)} checked={preferences.includes(preference)} onChange={() => togglePreference(preference)} /><span className="break-all">{preference}</span></label>)}</div>

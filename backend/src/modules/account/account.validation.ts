@@ -22,6 +22,8 @@ export const profileSchema = z.strictObject({
   address: z.string().trim().max(300),
   postcode: z.string().trim().toUpperCase().max(12),
   about: z.string().trim().max(2000),
+  conditions: z.string().trim().max(2000).optional(),
+  careNeeds: z.string().trim().max(2000).optional(),
   emergencyName: z.string().trim().max(160),
   relationship: z.string().trim().max(80),
   emergencyPhone: phone,

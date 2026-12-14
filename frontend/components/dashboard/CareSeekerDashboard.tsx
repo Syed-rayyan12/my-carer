@@ -1,4 +1,5 @@
 ﻿"use client";
+import CareStatus from "./CareStatus";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -34,7 +35,7 @@ export default function CareSeekerDashboard() {
     .slice(0, 2);
   const stats = [
     {
-      title: "Active Care Requirements",
+      title: "Live Care Requirements",
       icon: ClipboardList,
       panel: "My Care Requirements",
       value: snapshot.stats?.openRequests ?? 0,
@@ -182,7 +183,7 @@ export default function CareSeekerDashboard() {
         </section>
         <section>
           <h2 className="mb-5 font-commissioner text-2xl font-semibold">
-            My Active Care Requirements
+            My Live Care Requirements
           </h2>
           {active.slice(0, 2).map((item) => (
             <article
@@ -193,9 +194,7 @@ export default function CareSeekerDashboard() {
                 <h3 className="font-jakarta text-lg font-semibold">
                   {item.title}
                 </h3>
-                <span className="rounded-full bg-[#ecf9f0] px-3 py-1 text-xs text-[#3c9c68]">
-                  Active
-                </span>
+                <CareStatus label={"Live"} />
               </div>
               <div className="my-5 flex flex-wrap gap-4 text-sm text-[#838893]">
                 <span className="flex gap-1">

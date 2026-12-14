@@ -28,6 +28,8 @@ export async function getProfile(userId: string) {
     address: profile?.address ?? '',
     postcode: profile?.postcode ?? '',
     about: profile?.about ?? '',
+    conditions: profile?.conditions ?? '',
+    careNeeds: profile?.careNeeds ?? '',
     emergencyName: profile?.emergencyName ?? '',
     relationship: profile?.relationship ?? '',
     emergencyPhone: profile?.emergencyPhone ?? '',
@@ -37,7 +39,9 @@ export async function getProfile(userId: string) {
 }
 
 export async function saveProfile(userId: string, input: ProfileInput) {
-  const { firstName, lastName, email, dateOfBirth, photo: _photo, ...profile } = input;
+  const { firstName, lastName, email, dateOfBirth, ...profile } = input;
+  // Photo changes are handled by the separate upload endpoint.
+  delete profile.photo;
   await repository.updateSeekerProfile(userId, { firstName, lastName }, {
     ...profile,
     contactEmail: email || null,
