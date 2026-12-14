@@ -35,12 +35,23 @@ export default function CareRequirementForm({ requirement }: { requirement?: Car
   const [preferences, setPreferences] = useState(requirement?.preferences ?? []);
   const [contractType, setContractType] = useState(requirement?.contractType ?? "");
   const [draft, setDraft] = useState("");
-  const options = Array.from(new Set([...additionalPreferences, ...preferences]));
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editedValue, setEditedValue] = useState("");
+  const customPreferences = preferences.filter(value => !additionalPreferences.includes(value));
+  const duplicate = [...additionalPreferences, ...customPreferences].some(
+    value => value !== editing && value.toLowerCase() === editedValue.trim().toLowerCase()
+  );
+
+  function updatePreference() {
+    if (!editedValue.trim() || duplicate) return;
+    setPreferences(current => current.map(value => value === editing ? editedValue.trim() : value));
+    setEditing(null);
+  }
 
   function addPreference() {
     const value = draft.trim();
     if (!value) return;
-    const match = options.find(option => option.toLowerCase() === value.toLowerCase());
+    const match = [...additionalPreferences, ...customPreferences].find(option => option.toLowerCase() === value.toLowerCase());
     if (!preferences.includes(match ?? value)) {
       if (preferences.length >= 30) {
         setError("Remove a preference before adding another.");
@@ -61,6 +72,7 @@ export default function CareRequirementForm({ requirement }: { requirement?: Car
     <form className="overflow-hidden rounded-[11px] border border-[#d9d9d9] bg-white" onSubmit={async event => {
       event.preventDefault();
       if (!ready) return;
+      if (editing !== null) return;
       if (draft.trim()) { setError("Add your preference with + or clear the field before saving."); return; }
       if (!location.trim()) { setError("Please enter a location."); return; }
       if (!times.length) { setError("Please choose at least one preferred time."); return; }
@@ -93,7 +105,39 @@ export default function CareRequirementForm({ requirement }: { requirement?: Car
         <div><label className="flex flex-col gap-1.5 font-nunito text-base font-semibold text-black" htmlFor="requirement-hours">How many hours?<input id="requirement-hours" type="number" min="0.5" max="24" step="0.5" className="h-[46px] w-full rounded-lg border border-[#e5e2dc] px-3.5 text-sm font-normal text-[#525252] outline-none placeholder:text-[#525252] focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10" placeholder="Enter hours" required value={hours} onChange={event => setHours(event.target.value)} aria-describedby="requirement-hours-hint" /></label><p id="requirement-hours-hint" className="mt-1.5 font-nunito text-xs text-[#8d9692]">Hours per visit</p></div>
         <div><label className="mb-1.5 block font-nunito text-base font-semibold text-black" htmlFor="requirement-budget">Budget</label><div className="flex h-[46px] items-center gap-0.5 rounded-lg border border-[#e5e2dc] px-3.5 text-sm text-[#525252] focus-within:border-[#ff2f68] focus-within:ring-2 focus-within:ring-[#ff2f68]/10"><span aria-hidden="true">£</span><input id="requirement-budget" className="w-full min-w-0 bg-transparent outline-none" inputMode="decimal" required value={budget} onChange={event => setBudget(event.target.value)} aria-describedby="requirement-budget-hint" /></div><p id="requirement-budget-hint" className="mt-1.5 font-nunito text-xs text-[#8d9692]">Per hour</p></div>
         <label className="col-span-2 flex flex-col gap-1.5 font-nunito text-base font-semibold text-black max-[700px]:col-span-1" htmlFor="requirement-description">Tell us more about your requirements<textarea id="requirement-description" className="min-h-[116px] w-full resize-y rounded-lg border border-[#e5e2dc] px-3.5 py-3 font-nunito text-sm font-normal text-[#525252] outline-none placeholder:text-[#525252] focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10" placeholder="Please provide any additional information that could help caregivers understand the support you need." maxLength={4000} value={description} onChange={event => setDescription(event.target.value)} /><span className="self-end text-sm font-normal text-[#525252]">{description.length} / 4,000 characters</span></label>
-        <fieldset className="col-span-2 pt-1 max-[700px]:col-span-1"><legend className="mb-3 font-nunito text-base font-semibold text-black">Additional Preferences</legend><div className="grid grid-cols-3 gap-x-5 gap-y-2 max-[1000px]:grid-cols-2 max-[500px]:grid-cols-1">{options.map(preference => <label key={preference} className="flex items-center gap-2.5 font-nunito text-base font-normal text-[#525252]"><input type="checkbox" className="size-4 rounded border-[#64716b] accent-[#ff2f68]" disabled={preferences.length >= 30 && !preferences.includes(preference)} checked={preferences.includes(preference)} onChange={() => togglePreference(preference)} /><span className="break-all">{preference}</span></label>)}</div>
+        <fieldset className="col-span-2 pt-1 max-[700px]:col-span-1"><legend className="mb-3 font-nunito text-base font-semibold text-black">Additional Preferences</legend><div className="grid grid-cols-3 gap-x-5 gap-y-2 max-[1000px]:grid-cols-2 max-[500px]:grid-cols-1">{additionalPreferences.map(preference => <label key={preference} className="flex items-center gap-2.5 font-nunito text-base font-normal text-[#525252]"><input type="checkbox" className="size-4 rounded border-[#64716b] accent-[#ff2f68]" disabled={preferences.length >= 30 && !preferences.includes(preference)} checked={preferences.includes(preference)} onChange={() => togglePreference(preference)} /><span className="break-all">{preference}</span></label>)}</div>
+          {customPreferences.map(preference => (
+            <div key={preference} className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-[#fff5f8] px-3 py-2 text-sm">
+              {editing === preference ? (
+                <>
+                  <input autoFocus aria-label="Edit preference" maxLength={100}
+                    className="min-w-0 flex-1 basis-48 rounded-lg border border-[#e5e2dc] bg-white px-3 py-2"
+                    value={editedValue} onChange={event => setEditedValue(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.nativeEvent.isComposing) return;
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        updatePreference();
+                      }
+                      if (event.key === "Escape") setEditing(null);
+                    }} />
+                  <button type="button" className="font-semibold text-[#ad2452] disabled:opacity-50"
+                    disabled={!editedValue.trim() || duplicate} onClick={updatePreference}>Update</button>
+                  <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                  {duplicate && <span role="alert" className="w-full text-red-700">This preference already exists.</span>}
+                </>
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{preference}</span>
+                  <button type="button" aria-label={"Edit " + preference} disabled={editing !== null}
+                    className="py-1 font-semibold text-[#ad2452] disabled:opacity-50"
+                    onClick={() => { setEditing(preference); setEditedValue(preference); }}>Edit</button>
+                  <button type="button" aria-label={"Delete " + preference} className="py-1 font-semibold text-red-700"
+                    onClick={() => setPreferences(current => current.filter(value => value !== preference))}>Delete</button>
+                </>
+              )}
+            </div>
+          ))}
           <div className="mt-4 flex gap-2">
             <input aria-label="Custom preference" placeholder="Add a preference" maxLength={100}
               className="min-w-0 flex-1 rounded-lg border border-[#e5e2dc] px-3 text-sm focus:border-[#ff2f68]"
@@ -108,14 +152,14 @@ export default function CareRequirementForm({ requirement }: { requirement?: Car
               className="grid size-11 place-items-center rounded-lg bg-[#ff2f68] text-white disabled:opacity-50"
               onClick={addPreference}><Plus size={20} /></button>
           </div>
-          <p className="mt-1 text-sm text-[#525252]">{preferences.length} / 30 selected. Uncheck a custom preference to remove it.</p>
+          <p className="mt-1 text-sm text-[#525252]">{preferences.length} / 30 selected. {editing !== null && "Update or cancel your edit before saving."}</p>
         </fieldset>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-4 border-t border-[#e5e2dc] px-5 py-4">
         <p className="mr-auto max-w-lg font-nunito text-xs text-[#525252]">Your open request appears on the public Care Seekers page. Leave contact details and private care information out of the listing.</p>
         {error && <p role="alert" className="mr-auto font-nunito text-sm text-red-600">{error}</p>}
         {storageError && <p role="status" className="mr-auto font-nunito text-xs text-amber-700">Browser storage is unavailable. Changes will only last for this session.</p>}
-        <button type="submit" disabled={!ready} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#ff2f68] px-5 py-3 font-nunito text-sm font-semibold text-white hover:bg-[#e92359] disabled:cursor-wait disabled:opacity-60">{requirement ? "Save Changes" : "Post Care Requirement"}<ArrowRight size={16} /></button>
+        <button type="submit" disabled={!ready || editing !== null} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#ff2f68] px-5 py-3 font-nunito text-sm font-semibold text-white hover:bg-[#e92359] disabled:cursor-wait disabled:opacity-60">{requirement ? "Save Changes" : "Post Care Requirement"}<ArrowRight size={16} /></button>
       </div>
     </form>
   );
