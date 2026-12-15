@@ -7,6 +7,8 @@ import { accountApi } from "@/components/auth/auth-client";
 import { ProfileFormSkeleton } from "../loading/DashboardSkeleton";
 import DashboardAvatar from "../loading/DashboardAvatar";
 
+import ProfileProgress from "./ProfileProgress";
+
 const emptyProfile = {
   firstName: "",
   lastName: "",
@@ -26,22 +28,19 @@ const emptyProfile = {
 
 type ProfileValues = typeof emptyProfile;
 type FieldName = keyof ProfileValues;
-const requiredFields: FieldName[] = [
-  "firstName",
-  "lastName",
-  "email",
-  "phone",
-  "location",
-  "address",
-  "postcode",
-  "about",
-];
-const completionOf = (value: ProfileValues) =>
-  Math.round(
-    (requiredFields.filter((field) => value[field].trim()).length /
-      requiredFields.length) *
-      100,
-  );
+const requiredLabels = {
+  firstName: "First Name",
+  lastName: "Last Name",
+  email: "Email Address",
+  phone: "Phone Number",
+  location: "Town / City",
+  address: "Address",
+  postcode: "Postcode",
+  about: "About you",
+};
+const requiredFields = Object.keys(requiredLabels) as (keyof typeof requiredLabels)[];
+const fieldId = (name: FieldName) => "profile-" + (name === "firstName" ? "first-name" : name);
+
 type ProfileResponse = Record<string, unknown> & { profileComplete: boolean };
 
 function FormSection({
@@ -70,11 +69,7 @@ function FormSection({
   );
 }
 
-export default function ProfileForm({
-  onCompletionChange,
-}: {
-  onCompletionChange: (completion: number) => void;
-}) {
+export default function ProfileForm() {
   const auth = useAuth();
   const [values, setValues] = useState<ProfileValues>(emptyProfile);
   const [status, setStatus] = useState("");
@@ -96,7 +91,6 @@ export default function ProfileForm({
             typeof data[field] === "string" ? (data[field] as string) : "";
         setValues(restored);
         setPhoto(typeof data.photo === "string" ? data.photo : "");
-        onCompletionChange(completionOf(restored));
       })
       .catch(() => {
         if (active) {
@@ -110,7 +104,7 @@ export default function ProfileForm({
     return () => {
       active = false;
     };
-  }, [onCompletionChange]);
+  }, []);
 
   async function updatePhoto(file: File | null) {
     if (!auth || photoBusy) return;
@@ -148,9 +142,10 @@ export default function ProfileForm({
   function update(field: FieldName, value: string) {
     const next = { ...values, [field]: value };
     setValues(next);
-    onCompletionChange(completionOf(next));
     setStatus("");
   }
+
+  const missing = requiredFields.filter(name => !values[name].trim());
 
   function field(
     name: FieldName,
@@ -158,18 +153,22 @@ export default function ProfileForm({
     type = "text",
     autoComplete?: string,
   ) {
+    const required = name in requiredLabels;
+    const incomplete = required && !values[name].trim();
     return (
       <label
         className="flex min-w-0 flex-col gap-1.5 font-nunito text-[14px] font-semibold text-[#202925]"
-        htmlFor={`profile-${name === "firstName" ? "first-name" : name}`}
+        htmlFor={fieldId(name)}
       >
         {label}
-        {requiredFields.includes(name) ? " *" : " (optional)"}
+        {required ? " *" : " (optional)"}
+        {incomplete && <span className="text-xs text-amber-900">Needed for 100%</span>}
         <input
-          id={`profile-${name === "firstName" ? "first-name" : name}`}
+          id={fieldId(name)}
           name={name}
           type={type}
-          required={requiredFields.includes(name)}
+          required={required}
+          data-missing={incomplete}
           maxLength={
             type === "tel"
               ? 64
@@ -195,7 +194,7 @@ export default function ProfileForm({
               ? new Date().toISOString().slice(0, 10)
               : undefined
           }
-          className="h-11 w-full rounded-lg border border-[#e5e2dc] bg-white px-3.5 font-nunito text-sm font-normal text-[#202925] outline-none transition-shadow focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10"
+          className="h-11 w-full rounded-lg border border-[#e5e2dc] bg-white scroll-mt-28 data-[missing=true]:border-amber-500 data-[missing=true]:bg-amber-50 px-3.5 font-nunito text-sm font-normal text-[#202925] outline-none transition-shadow focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10"
         />
       </label>
     );
@@ -204,6 +203,11 @@ export default function ProfileForm({
   if (!ready) return <ProfileFormSkeleton />;
 
   return (
+    <>
+    <ProfileProgress
+      total={requiredFields.length}
+      missing={missing.map(name => ({ id: fieldId(name), label: requiredLabels[name] }))}
+    />
     <form
       className="rounded-[11px] border border-[#d9d9d9] bg-white px-3.5 pt-6 pb-[22px]"
       onSubmit={async (event) => {
@@ -227,7 +231,6 @@ export default function ProfileForm({
               },
             },
           );
-          onCompletionChange(completionOf(values));
           if (!saved.data.profileComplete) {
             setSaveError(true);
             setStatus("Complete all required fields to open your dashboard.");
@@ -303,17 +306,19 @@ export default function ProfileForm({
             htmlFor="profile-about"
           >
             About you *
+            {!values.about.trim() && <span className="ml-2 text-xs text-amber-900">Needed for 100%</span>}
           </label>
           <textarea
             id="profile-about"
             name="about"
+            data-missing={!values.about.trim()}
             required
             maxLength={2000}
             rows={4}
             value={values.about}
             onChange={(event) => update("about", event.target.value)}
             placeholder="I am looking for care support for my mother..."
-            className="block min-h-28 w-full resize-y rounded-lg border border-[#e5e2dc] bg-white px-3.5 py-3 font-nunito text-sm text-[#202925] outline-none placeholder:text-[#9ca3af] focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10"
+            className="block min-h-28 w-full resize-y rounded-lg border border-[#e5e2dc] bg-white scroll-mt-28 data-[missing=true]:border-amber-500 data-[missing=true]:bg-amber-50 px-3.5 py-3 font-nunito text-sm text-[#202925] outline-none placeholder:text-[#9ca3af] focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/10"
           />
           <p className="mt-2 font-nunito text-xs text-[#8d9692]">
             Shown on your care requirements.
@@ -372,5 +377,6 @@ export default function ProfileForm({
         </button>
       </div>
     </form>
+    </>
   );
 }
