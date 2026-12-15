@@ -30,6 +30,7 @@ export async function getProfile(userId: string) {
     about: profile?.about ?? '',
     conditions: profile?.conditions ?? '',
     careNeeds: profile?.careNeeds ?? '',
+    shareCareDetails: profile?.shareCareDetails ?? false,
     emergencyName: profile?.emergencyName ?? '',
     relationship: profile?.relationship ?? '',
     emergencyPhone: profile?.emergencyPhone ?? '',

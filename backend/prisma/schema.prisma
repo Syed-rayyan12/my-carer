@@ -261,6 +261,7 @@ model CareSeekerProfile {
   about          String @default("") @db.VarChar(2000)
   conditions     String @default("") @db.VarChar(2000)
   careNeeds      String @default("") @db.VarChar(2000)
+  shareCareDetails Boolean @default(false)
   emergencyName  String @default("") @db.VarChar(160)
   relationship   String @default("") @db.VarChar(80)
   emergencyPhone String @default("") @db.VarChar(30)

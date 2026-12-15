@@ -1,0 +1,1 @@
+ALTER TABLE "CareSeekerProfile" ADD COLUMN "shareCareDetails" BOOLEAN NOT NULL DEFAULT FALSE;

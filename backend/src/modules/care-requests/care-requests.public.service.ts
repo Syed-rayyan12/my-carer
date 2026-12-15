@@ -15,7 +15,7 @@ export async function getOpenRequests(context: OperationInput) {
       owner: {
         select: {
           id: true, firstName: true, lastName: true,
-          profile: { select: { photoId: true } },
+          profile: { select: { photoId: true, shareCareDetails: true, conditions: true, careNeeds: true } },
           reviewsReceived: {
             where: { visible: true, author: { status: 'ACTIVE' } },
             orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -43,6 +43,10 @@ export async function getOpenRequests(context: OperationInput) {
       description: description.length > 480 ? `${description.slice(0, 477).trimEnd()}…` : description,
       postedBy: `${owner.firstName} ${owner.lastName}`.trim(),
       photo: seekerPhotoUrl(owner.profile?.photoId),
+      ...(owner.profile?.shareCareDetails && {
+        conditions: owner.profile.conditions,
+        careNeeds: owner.profile.careNeeds,
+      }),
       frequency: typeof fields.frequency === 'string' ? fields.frequency : '',
       hoursUnit: hoursUnitSchema.safeParse(fields.hoursUnit).data ?? 'visit',
       hours: typeof fields.hours === 'string' ? fields.hours : '',

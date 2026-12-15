@@ -222,6 +222,7 @@ export default function ProfileForm({
               csrfToken: auth.csrfToken,
               body: {
                 ...values,
+                shareCareDetails: true,
                 language: current.data.language || "English (UK)",
               },
             },
@@ -322,7 +323,7 @@ export default function ProfileForm({
 
       <FormSection
         title="Conditions and care requirements"
-        description="Optional and private. List one item per line. These details stay off public care requests."
+        description="Anyone can see these details on your open care requests after you save, even without signing in. Clear a field and save to remove it."
       >
         {(["conditions", "careNeeds"] as const).map(key => (
           <label key={key} className="font-nunito text-sm font-semibold text-[#202925]">
@@ -344,6 +345,9 @@ export default function ProfileForm({
         {field("emergencyPhone", "Phone Number", "tel")}
       </FormSection>
 
+      {(values.conditions.trim() || values.careNeeds.trim()) && (
+        <p className="mb-3 text-sm font-semibold">Saving publishes your health conditions and support needs on all your open care requests.</p>
+      )}
       <div className="flex items-center justify-end gap-4 border-t border-[#e5e2dc] pt-6 max-[550px]:flex-col max-[550px]:items-end">
         <p
           className={`mr-auto flex items-center gap-2 font-nunito text-xs ${saveError ? "text-red-600" : "text-[#3c9c68]"}`}
