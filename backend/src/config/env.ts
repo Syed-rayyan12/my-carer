@@ -13,6 +13,9 @@ const envSchema = z
     STRIPE_SECRET_KEY: z.string().min(1).optional(),
     STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
     BILLING_RETURN_ORIGIN: billingReturnOriginSchema.optional(),
+    PASSWORD_RESET_ORIGIN: billingReturnOriginSchema.optional(),
+    RESEND_API_KEY: z.string().trim().min(1).optional(),
+    RESEND_FROM_EMAIL: z.string().trim().min(1).optional(),
     PORT: z.coerce.number().int().min(1).max(65535),
     NODE_ENV: z.enum(['development', 'test', 'production']),
     DATABASE_URL: z.url().refine((value) => /^postgres(?:ql)?:\/\//.test(value), {
@@ -47,6 +50,7 @@ const envSchema = z
     R2_ACCESS_KEY_ID: z.string().trim().min(1).optional(),
     R2_SECRET_ACCESS_KEY: z.string().trim().min(1).optional(),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    GATEWAY_IP_SIGNING_SECRET: z.string().min(32).optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(5),
     SESSION_HOURS: z.coerce.number().int().min(1).max(24).default(12),
     SESSION_REMEMBER_DAYS: z.coerce.number().int().min(1).max(30).default(30),
@@ -56,6 +60,19 @@ const envSchema = z
     FRONTEND_TEST_URL: z.url().optional(),
   })
   .superRefine((value, context) => {
+    const resetKeys = ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'PASSWORD_RESET_ORIGIN'] as const;
+    if (resetKeys.some((key) => value[key] !== undefined)) {
+      for (const key of resetKeys) {
+        if (!value[key]) context.addIssue({ code: 'custom', path: [key], message: 'Required for password reset email' });
+      }
+      if (
+        value.PASSWORD_RESET_ORIGIN &&
+        (!value.CORS_ORIGIN.split(',').map((origin) => origin.trim()).includes(value.PASSWORD_RESET_ORIGIN) ||
+          (value.NODE_ENV === 'production' && !value.PASSWORD_RESET_ORIGIN.startsWith('https://')))
+      ) {
+        context.addIssue({ code: 'custom', path: ['PASSWORD_RESET_ORIGIN'], message: 'Use the frontend origin from CORS_ORIGIN with HTTPS in production' });
+      }
+    }
     const storageKeys = ['R2_BUCKET', 'R2_ENDPOINT', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const;
     if (storageKeys.some((key) => value[key] !== undefined)) {
       for (const key of storageKeys) {

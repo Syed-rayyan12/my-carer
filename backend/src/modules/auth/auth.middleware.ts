@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { env } from '../../config/env.js';
 import { rateLimitsDisabled } from '../../config/rate-limit-policy.js';
+import { gatewayIpKey } from '../../middlewares/gatewayIpKey.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { authenticate } from './auth.service.js';
@@ -64,6 +65,7 @@ export const requireCsrf: RequestHandler = (req, _res, next) => {
   next();
 };
 export const authLimiter = rateLimit({
+  keyGenerator: gatewayIpKey,
   skip: rateLimitsDisabled,
   windowMs: 15 * 60_000,
   limit: 20,
@@ -73,6 +75,7 @@ export const authLimiter = rateLimit({
     next(new ApiError(429, 'Too many authentication attempts. Try again later.')),
 });
 export const signupLimiter = rateLimit({
+  keyGenerator: gatewayIpKey,
   skip: rateLimitsDisabled,
   windowMs: 60 * 60_000,
   limit: 20,

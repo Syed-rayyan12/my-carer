@@ -9,6 +9,7 @@ export const createApplicationSchema = z.strictObject({
     .strictObject({
       hourlyRatePence: z.number().int().min(1).max(1000000),
       availability: text(2000),
+      documentUploadId: uuid.optional(),
     })
     .optional(),
 });

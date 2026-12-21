@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { env } from '../../config/env.js';
+import { gatewayIpKey } from '../../middlewares/gatewayIpKey.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { stripeClient, processStripeEvent, createCheckout, createPortal, billingStatus } from './billing.service.js';
@@ -16,7 +17,7 @@ export const stripeWebhook = asyncHandler(async (req, res) => {
   await processStripeEvent(event);
   res.json({ received: true });
 });
-const billingLimiter = rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
+const billingLimiter = rateLimit({ keyGenerator: gatewayIpKey, windowMs: 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false });
 export const checkoutRoute: RequestHandler[] = [billingLimiter, asyncHandler(async (req, res) => {
   res.json({ data: await createCheckout(req.auth!.user.id, req.body) });
 })];

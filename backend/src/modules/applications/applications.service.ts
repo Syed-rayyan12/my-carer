@@ -9,6 +9,7 @@ import { publicCaregiver } from '../caregivers/directory-policy.js';
 import { publicProfessional } from '../shared/user-select.js';
 import { identity } from '../shared/user-select.js';
 import { activeMembership } from '../membership/membership-access.service.js';
+import { readUpload, readUploadMetadata } from '../uploads/uploads.repository.js';
 
 export async function getApplications(context: OperationInput) {
   const { page, limit, skip, take } = pagination(context.query);
@@ -85,7 +86,11 @@ export async function getApplications(context: OperationInput) {
 }
 export async function postApplications(context: OperationInput) {
   const data = validation.createApplicationSchema.parse(context.body);
+  const { documentUploadId, ...applicationDetails } = data.details ?? {};
   await activeMembership(context.user!.id);
+  const document = documentUploadId ? await readUploadMetadata(documentUploadId) : null;
+  if (documentUploadId && (!document || document.userId !== context.user!.id || document.purpose !== 'application'))
+    throw new ApiError(400, 'Choose a document uploaded for this application');
   const record = await repository.findUniqueCareRequest({
     where: { id: data.requestId },
     include: { owner: true },
@@ -96,10 +101,39 @@ export async function postApplications(context: OperationInput) {
     statusCode: 201,
     body: {
       data: await repository.createApplication({
-        data: { ...data, caregiverId: context.user!.id },
+        data: {
+          requestId: data.requestId,
+          coverLetter: data.coverLetter,
+          caregiverId: context.user!.id,
+          details: {
+            ...applicationDetails,
+            ...(document ? { document: { uploadId: document.id, name: document.name, type: document.type } } : {}),
+          },
+        },
       }),
     },
   };
+}
+export async function getApplicationDocument(context: OperationInput) {
+  const id = validation.applicationIdSchema.parse(context.params.id);
+  const user = context.user!;
+  const application = await repository.findUniqueApplication({
+    where: { id },
+    include: { request: true },
+  });
+  const details = application?.details && typeof application.details === 'object' && !Array.isArray(application.details)
+    ? application.details as Record<string, unknown>
+    : {};
+  const document = details.document && typeof details.document === 'object' && !Array.isArray(details.document)
+    ? details.document as Record<string, unknown>
+    : null;
+  if (!application || !document || typeof document.uploadId !== 'string' ||
+      (application.caregiverId !== user.id && application.request.ownerId !== user.id && user.role !== 'ADMIN'))
+    throw new ApiError(404, 'Application document not found');
+  const file = await readUpload(document.uploadId, (meta) =>
+    meta.userId === application.caregiverId && meta.purpose === 'application');
+  if (!file) throw new ApiError(404, 'Application document not found');
+  return { file };
 }
 export async function patchApplicationsById(context: OperationInput) {
   const id = validation.applicationIdSchema.parse(context.params.id);

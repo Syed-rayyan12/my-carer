@@ -1,6 +1,6 @@
 import { accountApi } from '@/components/auth/auth-client';
 
-export async function uploadCaregiverFile(file: File, purpose: 'photo' | 'qualification' | 'verification', csrfToken: string) {
+export async function uploadCaregiverFile(file: File, purpose: 'photo' | 'qualification' | 'verification' | 'application' | 'reference', csrfToken: string) {
   const content = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Unable to read file. Choose it again.'));

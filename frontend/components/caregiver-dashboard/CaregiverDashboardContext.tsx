@@ -16,6 +16,7 @@ import {
 } from "@/components/platform/LiveWorkspace";
 import {
   type CaregiverProfile,
+  caregiverReferenceContact,
   isCaregiverProfile,
 } from "./profile/caregiverProfileData";
 import { type CaregiverApplication } from "./caregiverDashboardData";
@@ -175,7 +176,7 @@ function useCaregiverState() {
       professional: {
         ...p,
         references: value.references
-          .map((r) => `${r.name} (${r.relationship})`)
+          .map((r) => `${caregiverReferenceContact(r)} (${r.relationship})`)
           .join("\n"),
         bio: value.about,
         location: personal.city,
@@ -240,7 +241,7 @@ function useCaregiverState() {
     mileage: 0,
     distance: 0,
   }));
-  const addApplication = (application: CaregiverApplication) =>
+  const addApplication = (application: CaregiverApplication, documentUploadId?: string) =>
     live.mutate(
       "platform/applications",
       {
@@ -249,6 +250,7 @@ function useCaregiverState() {
         details: {
           hourlyRatePence: Math.round(application.hourlyRate * 100),
           availability: application.availability,
+          ...(documentUploadId ? { documentUploadId } : {}),
         },
       },
       "POST",

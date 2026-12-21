@@ -10,7 +10,7 @@ export default function PhotoModal({ photo, initials, onClose, onSave }: {
   photo: string;
   initials: string;
   onClose: () => void;
-  onSave: (photo: string) => Promise<void>;
+  onSave: (photo: string) => Promise<boolean>;
 }) {
   const session = useAuth();
   const [draft, setDraft] = useState(photo);
@@ -80,7 +80,7 @@ export default function PhotoModal({ photo, initials, onClose, onSave }: {
         setDraft(url);
         setFile(null);
       }
-      await onSave(url);
+      if (!(await onSave(url))) setSaveError("Unable to save your photo.");
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Unable to save your photo.");
     } finally {

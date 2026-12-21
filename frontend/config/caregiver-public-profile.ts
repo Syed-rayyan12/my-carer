@@ -7,7 +7,7 @@ export type PublicCaregiverProfile = {
     gender: string; mileageRate: number | null;
     workHistory: { title: string; employer: string; start: string; end: string; current: boolean; responsibilities: string }[];
     qualifications: { title: string; provider: string; date: string }[];
-    references: { name: string; role: string }[];
+    references: { id: string; contact: string; role: string; fromDate?: string; toDate?: string; documentAvailable: boolean; fileName: string }[];
     services: { name: string; description: string; experience: number; preferredClients: string; additionalInformation: string }[];
     schedule: { day: string; slots: { start: string; end: string }[] }[];
     minimumVisitMinutes: number | null;

@@ -92,25 +92,68 @@ export const touchSession = (id: string, lastSeenAt: Date) =>
   prisma.session.updateMany({ where: { id, revokedAt: null }, data: { lastSeenAt } });
 export const revokeSession = (id: string) =>
   prisma.session.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } });
+export const issuePasswordReset = (
+  email: string,
+  tokenHash: string,
+  expiresAt: Date,
+  cooldownThreshold: Date,
+) =>
+  prisma.user.updateMany({
+    where: {
+      email,
+      status: 'ACTIVE',
+      OR: [
+        { passwordResetExpiresAt: null },
+        { passwordResetExpiresAt: { lte: cooldownThreshold } },
+      ],
+    },
+    data: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt },
+  });
+export const findPasswordReset = (tokenHash: string) =>
+  prisma.user.findUnique({
+    where: {
+      passwordResetTokenHash: tokenHash,
+      status: 'ACTIVE',
+      passwordResetExpiresAt: { gt: new Date() },
+    },
+    select: { id: true, passwordHash: true },
+  });
 export const replacePassword = (
   userId: string,
   passwordHash: string,
   expectedPasswordHash: string,
+  resetTokenHash?: string,
 ) =>
   prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR UPDATE`;
-    const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
-    if (user.passwordHash !== expectedPasswordHash || user.status !== 'ACTIVE')
-      throw new ApiError(409, 'Account changed. Please sign in again.');
-    await tx.user.update({
-      where: { id: userId },
-      data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
+    const updated = await tx.user.updateMany({
+      where: {
+        id: userId,
+        passwordHash: expectedPasswordHash,
+        status: 'ACTIVE',
+        ...(resetTokenHash
+          ? { passwordResetTokenHash: resetTokenHash, passwordResetExpiresAt: { gt: new Date() } }
+          : {}),
+      },
+      data: {
+        passwordHash,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        passwordResetTokenHash: null,
+        passwordResetExpiresAt: null,
+      },
     });
+    if (!updated.count) {
+      if (resetTokenHash) throw invalidPasswordReset();
+      throw new ApiError(409, 'Account changed. Please sign in again.');
+    }
     await tx.session.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
   });
+export const invalidPasswordReset = () =>
+  new ApiError(400, 'This password reset link is invalid or has expired.');
 export const provisionAdmin = (email: string, passwordHash: string) =>
   prisma.user.create({
     data: {

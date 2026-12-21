@@ -8,6 +8,7 @@ import { membershipAccess } from '../membership/plan-policy.js';
 import { profilePhoto, publicProfileDetails } from './public-profile.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { z } from 'zod';
+import { readUpload } from '../uploads/uploads.repository.js';
 
 export async function getDirectory(context: OperationInput) {
   const search = validation.directorySearchSchema.parse(context.query.search ?? '');
@@ -97,4 +98,36 @@ export async function getDirectoryProfile(context: OperationInput) {
     photo: access.entitlements.bio === true ? profilePhoto(details) : '',
     profileDetails: publicProfileDetails(details, access.entitlements, safe.professional?.services ?? ''),
   } } };
+}
+
+export async function getReferenceDocument(context: OperationInput) {
+  const caregiverId = z.uuid().parse(context.params.id);
+  const referenceId = z.uuid().parse(context.params.referenceId);
+  if (context.user?.role !== 'CARE_SEEKER') throw new ApiError(403, 'Access denied for this account type');
+  const [caregiver] = await repository.findManyUser({
+    where: { id: caregiverId, role: 'CAREGIVER', status: 'ACTIVE', professional: { isNot: null } },
+    select: {
+      membership: { include: { plan: true } },
+      professional: { select: { details: true } },
+    },
+    take: 1,
+  });
+  if (!caregiver?.professional || membershipAccess(caregiver.membership).entitlements.bio !== true)
+    throw new ApiError(404, 'Reference document not found');
+  const details = caregiver.professional.details && typeof caregiver.professional.details === 'object' && !Array.isArray(caregiver.professional.details)
+    ? caregiver.professional.details as Record<string, unknown>
+    : {};
+  const profile = details.profile && typeof details.profile === 'object' && !Array.isArray(details.profile)
+    ? details.profile as Record<string, unknown>
+    : {};
+  const references = Array.isArray(profile.references) ? profile.references : [];
+  const reference = references.find((item) => item && typeof item === 'object' && !Array.isArray(item) &&
+    (item as Record<string, unknown>).id === referenceId &&
+    (item as Record<string, unknown>).shareWithCareSeekers === true) as Record<string, unknown> | undefined;
+  if (!reference || typeof reference.documentUploadId !== 'string')
+    throw new ApiError(404, 'Reference document not found');
+  const file = await readUpload(reference.documentUploadId, (meta) =>
+    meta.userId === caregiverId && meta.purpose === 'reference');
+  if (!file) throw new ApiError(404, 'Reference document not found');
+  return { file };
 }

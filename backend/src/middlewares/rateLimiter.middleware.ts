@@ -2,6 +2,7 @@ import { rateLimit } from 'express-rate-limit';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { rateLimitsDisabled } from '../config/rate-limit-policy.js';
+import { gatewayIpKey } from './gatewayIpKey.js';
 
 export const isPublicPlansRequest = (req: { method: string; path: string }) =>
   ['GET', 'HEAD'].includes(req.method) && /^\/api\/v1\/platform\/plans\/?$/.test(req.path);
@@ -23,6 +24,7 @@ export const messageReadLimiter = rateLimit({
 
 // Pricing reads have a separate budget from authenticated dashboard traffic.
 export const publicPlansLimiter = rateLimit({
+  keyGenerator: gatewayIpKey,
   windowMs: 60_000,
   limit: 120,
   standardHeaders: 'draft-8',
@@ -33,6 +35,7 @@ export const publicPlansLimiter = rateLimit({
 });
 
 export const rateLimiter = rateLimit({
+  keyGenerator: gatewayIpKey,
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   limit: env.RATE_LIMIT_MAX,
   standardHeaders: 'draft-8',

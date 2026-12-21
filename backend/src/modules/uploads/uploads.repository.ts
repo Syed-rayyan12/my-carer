@@ -10,7 +10,7 @@ export type UploadMetadata = {
   userId: string;
   name: string;
   type: string;
-  purpose: 'photo' | 'seeker-photo' | 'qualification' | 'verification';
+  purpose: 'photo' | 'seeker-photo' | 'qualification' | 'verification' | 'application' | 'reference';
   createdAt: string;
 };
 export async function storeFile(meta: UploadMetadata, bytes: Buffer) {
@@ -67,4 +67,35 @@ export async function readUpload(id: string, canRead: (meta: UploadMetadata) => 
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw error;
   }
+}
+export async function deleteUnusedCaregiverUpload(id: string, userId: string) {
+  const file = await prisma.uploadedFile.findUnique({ where: { id } });
+  if (!file || file.userId !== userId || !['application', 'reference'].includes(file.purpose)) return false;
+  const [applications, professional] = await Promise.all([
+    prisma.application.findMany({ where: { caregiverId: userId }, select: { details: true } }),
+    prisma.professionalProfile.findUnique({ where: { userId }, select: { details: true } }),
+  ]);
+  const isApplicationDocument = applications.some((application) => {
+    const details = application.details && typeof application.details === 'object' && !Array.isArray(application.details)
+      ? application.details as Record<string, unknown>
+      : {};
+    const document = details.document && typeof details.document === 'object' && !Array.isArray(details.document)
+      ? details.document as Record<string, unknown>
+      : {};
+    return document.uploadId === id;
+  });
+  const details = professional?.details && typeof professional.details === 'object' && !Array.isArray(professional.details)
+    ? professional.details as Record<string, unknown>
+    : {};
+  const profile = details.profile && typeof details.profile === 'object' && !Array.isArray(details.profile)
+    ? details.profile as Record<string, unknown>
+    : {};
+  const references = Array.isArray(profile.references) ? profile.references : [];
+  const isProfileReference = references.some((reference) => reference && typeof reference === 'object' &&
+    !Array.isArray(reference) && (reference as Record<string, unknown>).documentUploadId === id);
+  const isAttached = isApplicationDocument || isProfileReference;
+  if (isAttached) return false;
+  await prisma.uploadedFile.delete({ where: { id } });
+  if (file.objectKey && r2) await r2.delete(file.objectKey);
+  return true;
 }

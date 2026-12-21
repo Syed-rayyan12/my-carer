@@ -5,7 +5,7 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { requireRole } from '../auth/auth.middleware.js';
 import { requireFeature } from '../membership/plans.js';
-import { readUpload, storeFile } from './uploads.repository.js';
+import { deleteUnusedCaregiverUpload, readUpload, storeFile } from './uploads.repository.js';
 import { uploadSchema, validateFile } from './uploads.validation.js';
 import { isCurrentSeekerPhoto } from '../account/account.repository.js';
 
@@ -30,6 +30,12 @@ uploadsRouter.get('/uploads/:id', asyncHandler(async (req, res) => {
     'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.meta.name)}`,
     'Content-Security-Policy': "sandbox; default-src 'none'", 'X-Content-Type-Options': 'nosniff' });
   res.send(file.bytes);
+}));
+uploadsRouter.delete('/uploads/:id', requireRole('CAREGIVER'), asyncHandler(async (req, res) => {
+  const id = z.uuid().parse(req.params.id);
+  const deleted = await deleteUnusedCaregiverUpload(id, req.auth!.user.id);
+  if (!deleted) throw new ApiError(404, 'Unused caregiver document not found');
+  res.json({ data: { deleted: true } });
 }));
 profilePhotosRouter.get('/profile-photos/:id', asyncHandler(async (req, res) => {
   const id = z.uuid().parse(req.params.id);

@@ -1,12 +1,35 @@
 "use client";
-import type { ReactNode } from 'react';
-import { Award, BriefcaseBusiness, CalendarDays, Heart, MapPin, MessageSquare, ShieldCheck, Star, UserRound } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Award, BriefcaseBusiness, CalendarDays, Download, Heart, MapPin, MessageSquare, ShieldCheck, Star, UserRound } from 'lucide-react';
 import type { PublicCaregiverProfile } from '@/config/caregiver-public-profile';
 import type { CaregiverProfile } from '@/components/website/CaregiverProfileModal';
+import { accountFile, AuthApiError } from '@/components/auth/auth-client';
 function Card({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return <section className="min-w-0 rounded-xl border border-[#eaecf0] bg-white p-5 sm:p-6"><h3 className="mb-4 flex items-center gap-2.5 text-base font-bold text-[#344054]"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#fff0f5] text-[#ff2f68]">{icon}</span>{title}</h3>{children}</section>;
 }
 function Fact({ label, children }: { label: string; children: ReactNode }) { return <div className="min-w-0"><dt className="text-xs font-medium text-[#667085]">{label}</dt><dd className="mt-1.5 break-words text-sm font-semibold text-[#344054]">{children}</dd></div>; }
+function SharedReferenceDownload({ caregiverId, referenceId, fileName }: { caregiverId: string; referenceId: string; fileName: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return <div className="mt-2">
+    <button type="button" disabled={busy} onClick={async () => {
+      setBusy(true); setError('');
+      try {
+        const blob = await accountFile(`platform/directory/${caregiverId}/references/${referenceId}/document`);
+        const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
+        anchor.href = url; anchor.download = fileName || 'caregiver-reference'; document.body.appendChild(anchor);
+        anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (issue) {
+        setError(issue instanceof AuthApiError && [401, 403].includes(issue.statusCode)
+          ? 'Sign in as a care seeker to download this reference.'
+          : issue instanceof Error ? issue.message : 'Unable to download reference.');
+      } finally { setBusy(false); }
+    }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#ff2f68] px-2.5 py-1.5 text-xs font-semibold text-[#ff2f68] disabled:opacity-60">
+      <Download size={13} />{busy ? 'Downloading...' : 'Download written reference'}
+    </button>
+    {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
+  </div>;
+}
 export default function CaregiverProfileBody({ data, profile, onContact, onFavouriteChange, saved = false }: {
   data: PublicCaregiverProfile | null; profile: CaregiverProfile; saved?: boolean;
   onContact?: (profile: CaregiverProfile) => void; onFavouriteChange?: (saved: boolean, profile: CaregiverProfile) => void;
@@ -32,7 +55,7 @@ export default function CaregiverProfileBody({ data, profile, onContact, onFavou
         <aside className="min-w-0 space-y-5">
           <Card title="Availability" icon={<CalendarDays size={17} />}>{extra?.schedule.length ? <dl className="divide-y divide-[#f2f4f7]">{extra.schedule.map(day => <div key={day.day} className="flex items-start justify-between gap-4 py-2.5 first:pt-0 last:pb-0"><dt className="shrink-0 text-xs font-semibold text-[#475467]">{day.day}</dt><dd className={`text-right text-xs leading-5 ${day.slots.length ? 'text-[#344054]' : 'text-[#98a2b3]'}`}>{day.slots.length ? day.slots.map((slot, index) => <p key={index}>{slot.start} – {slot.end}</p>) : 'Unavailable'}</dd></div>)}</dl> : <p className={`${muted} whitespace-pre-wrap`}>{p?.availability || (data ? 'No availability displayed.' : profile.availability.join(', '))}</p>}{!!extra?.timeOff.length && <div className="mt-4 rounded-lg bg-[#f9fafb] p-3"><h4 className="mb-2 text-xs font-bold text-[#475467]">Time off</h4>{extra.timeOff.map((row, index) => <p key={index} className="mt-1 text-xs leading-5 text-[#667085]">{row.start} – {row.end}</p>)}</div>}</Card>
           <Card title="Qualifications & training" icon={<Award size={17} />}>{qualifications.length ? <div className="space-y-4">{qualifications.map((q, index) => <article key={index} className="border-l-2 border-[#ffe0e9] pl-3"><h4 className="text-sm font-semibold text-[#344054]">{q.title}</h4>{(q.provider || q.date) && <p className="mt-1 text-xs leading-5 text-[#667085]">{[q.provider, q.date].filter(Boolean).join(' · ')}</p>}</article>)}</div> : <p className={muted}>No qualifications displayed.</p>}</Card>
-          <Card title="References" icon={<UserRound size={17} />}>{extra?.references.length ? <div className="space-y-3">{extra.references.map((r, index) => <div key={index} className="flex items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-xs font-semibold text-[#667085]">{r.name.split(' ').map(part => part[0]).slice(0, 2).join('')}</span><div><p className="text-sm font-semibold text-[#344054]">{r.name}</p><p className="mt-0.5 text-xs text-[#667085]">{r.role}</p></div></div>)}</div> : <p className={muted}>No references displayed.</p>}</Card>
+          <Card title="References" icon={<UserRound size={17} />}>{extra?.references.length ? <div className="space-y-3">{extra.references.map((r, index) => <div key={r.id || index} className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-xs font-semibold text-[#667085]">{r.contact.split(' ').map(part => part[0]).slice(0, 2).join('')}</span><div><p className="text-sm font-semibold text-[#344054]">{r.contact}</p><p className="mt-0.5 text-xs text-[#667085]">{r.role}</p>{(r.fromDate || r.toDate) && <p className="mt-1 text-xs text-[#667085]">Duration: {r.fromDate || 'Unknown'} to {r.toDate || 'Present'}</p>}{r.documentAvailable && r.id && data?.id && <SharedReferenceDownload caregiverId={data.id} referenceId={r.id} fileName={r.fileName} />}</div></div>)}</div> : <p className={muted}>No references displayed.</p>}</Card>
           {!!data?.verifications.length && <Card title="Verification" icon={<ShieldCheck size={17} />}><div className="flex flex-wrap gap-2">{data.verifications.map(v => <span key={v.kind} className="rounded-full bg-[#ecfdf3] px-2.5 py-1 text-xs font-medium text-[#027a48]">{v.kind.replaceAll('_', ' ')}</span>)}</div></Card>}
         </aside>
         <div className="lg:col-span-2"><Card title={`Reviews${reviews.length ? ` (${reviews.length})` : ''}`} icon={<MessageSquare size={17} />}>{reviews.length ? <div className="grid gap-4 sm:grid-cols-2">{reviews.map((review, index) => <article key={index} className="rounded-xl border border-[#eaecf0] p-4"><p className="flex items-center gap-1.5 text-sm font-bold text-[#344054]"><Star size={15} className="fill-[#f5a524] text-[#f5a524]" />{review.rating} / 5</p><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#667085]">{review.body}</p>{review.response && <div className="mt-3 rounded-lg bg-[#fff5f8] p-3"><p className="mb-1 text-xs font-semibold text-[#d92358]">Caregiver response</p><p className="whitespace-pre-wrap text-sm leading-6 text-[#667085]">{review.response}</p></div>}</article>)}</div> : <p className={muted}>No published reviews yet.</p>}</Card></div>

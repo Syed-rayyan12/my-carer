@@ -2,10 +2,19 @@ import { accountApi } from "@/components/auth/auth-client";
 import { activeJobApplication } from "../caregiverDashboardData";
 import { useEffect, useState } from "react";
 import { availabilitySummary } from "../preview/availabilityData";
-import { CalendarClock, MapPin } from "lucide-react";
+import { CalendarClock, MapPin, UploadCloud } from "lucide-react";
 import CaregiverModal, { CaregiverModalFooter } from "../shared/CaregiverModal";
 import type { RecommendedJob } from "../caregiverDashboardData";
 import { useCaregiverDashboard } from "../CaregiverDashboardContext";
+import { useAuth } from "@/components/auth/AuthBoundary";
+import { uploadCaregiverFile } from "../profile/upload-file";
+
+const documentTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png"];
+function documentIssue(file: File) {
+  if (!documentTypes.includes(file.type)) return "Choose a PDF, DOCX, JPG or PNG file.";
+  if (file.size > 10 * 1024 * 1024) return "The document must be 10 MB or smaller.";
+  return "";
+}
 
 export default function ApplyJobModal({
   job,
@@ -45,10 +54,14 @@ export default function ApplyJobModal({
   }, []);
   const availability =
     summary?.availability || availabilitySummary(currentAvailability);
+  const session = useAuth()!;
+  const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
   return (
     <CaregiverModal
       title="Apply for This Job"
-      subtitle="Your profile is shared with the care seeker along with message."
+      subtitle="Your profile and application details will be shared with the care seeker."
       onClose={onClose}
     >
       <form
@@ -63,6 +76,11 @@ export default function ApplyJobModal({
             activeJobApplication(applications, job.id)
           )
             return;
+          setSending(true);
+          setError("");
+          let uploadedId: string | undefined;
+          try {
+          if (documentFile) uploadedId = (await uploadCaregiverFile(documentFile, "application", session.csrfToken)).id;
           const saved = await addApplication({
             id: crypto.randomUUID(),
             jobId: job.id,
@@ -77,8 +95,13 @@ export default function ApplyJobModal({
             detailTitle: job.detailTitle,
             applicationDate: new Date().toISOString().slice(0, 10),
             local: false,
-          });
+          }, uploadedId);
           if (saved) onSaved();
+          else if (uploadedId) await accountApi(`platform/uploads/${uploadedId}`, { method: "DELETE", csrfToken: session.csrfToken }).catch(() => {});
+          } catch (issue) {
+            if (uploadedId) await accountApi(`platform/uploads/${uploadedId}`, { method: "DELETE", csrfToken: session.csrfToken }).catch(() => {});
+            setError(issue instanceof Error ? issue.message : "Unable to send your application. Please try again.");
+          } finally { setSending(false); }
         }}
       >
         <div className="px-6 pb-5">
@@ -121,6 +144,11 @@ export default function ApplyJobModal({
               placeholder={`Hi ${job.name.split(" ")[0]}, I would be happy to support your care requirements…`}
               className="mt-2 h-28 w-full resize-y rounded-lg border border-[#d0d5dd] p-3 text-sm font-normal outline-none placeholder:text-[#98a2b3] focus:border-[#ff2f68]"
             />
+          </label>
+          <label className="mt-5 block rounded-xl border border-dashed border-[#d0d5dd] bg-slate-50 p-4 text-sm">
+            <span className="flex items-center gap-2 font-semibold"><UploadCloud size={18} />Attach your CV or another document <span className="font-normal text-[#667085]">(optional)</span></span>
+            <input type="file" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/jpeg,.jpg,.jpeg,image/png,.png" className="mt-3 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#ffebf1] file:px-3 file:py-2 file:text-[#d92358]" onChange={event => { const next = event.target.files?.[0] ?? null; const issue = next ? documentIssue(next) : ""; setError(issue); setDocumentFile(issue ? null : next); if (issue) event.target.value = ""; }} />
+            <span className="mt-2 block text-xs text-[#667085]">PDF, DOCX, JPG or PNG, up to 10 MB.{documentFile ? ` Selected: ${documentFile.name}` : ""}</span>
           </label>
           <div className="mt-5 grid grid-cols-2 gap-4 max-[400px]:grid-cols-1">
             <div>
@@ -168,11 +196,12 @@ export default function ApplyJobModal({
           <p className="mt-3 text-xs leading-5 text-[#667085]">
             Your application and proposed rate will be sent to the care seeker.
           </p>
+          {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
         </div>
         <CaregiverModalFooter
           onClose={onClose}
           label="Send Application"
-          disabled={!confirmed || !message.trim() || !rate}
+          disabled={sending || !!error || !confirmed || !message.trim() || !rate}
         />
       </form>
     </CaregiverModal>

@@ -18,6 +18,18 @@ export const postApplications = asyncHandler(async (req, res) => {
   });
   res.status(result.statusCode).json(result.body);
 });
+export const getApplicationDocument = asyncHandler(async (req, res) => {
+  const result = await service.getApplicationDocument({
+    user: req.auth?.user,
+    body: req.body,
+    params: req.params,
+    query: req.query,
+  });
+  res.set({ 'Content-Type': result.file.meta.type, 'Cache-Control': 'no-store, private',
+    'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(result.file.meta.name)}`,
+    'Content-Security-Policy': "sandbox; default-src 'none'", 'X-Content-Type-Options': 'nosniff' });
+  res.send(result.file.bytes);
+});
 export const patchApplicationsById = asyncHandler(async (req, res) => {
   const result = await service.patchApplicationsById({
     user: req.auth?.user,

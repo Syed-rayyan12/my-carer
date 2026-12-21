@@ -33,6 +33,20 @@ authRouter.post(
 );
 authRouter.get('/me', requireAuth, controller.me);
 authRouter.post('/logout', requireOrigin, requireAuth, requireCsrf, controller.logout);
+authRouter.post('/forgot-password', requireOrigin, authLimiter, controller.forgotPassword);
+authRouter.post(
+  '/verify-password-reset',
+  requireOrigin,
+  authLimiter,
+  controller.verifyPasswordReset,
+);
+authRouter.post(
+  '/reset-password',
+  requireOrigin,
+  authLimiter,
+  passwordWorkLimit,
+  controller.resetPassword,
+);
 authRouter.post(
   '/password',
   requireOrigin,

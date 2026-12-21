@@ -127,10 +127,15 @@ function LoginFields({
           </button>
         </span>
       </label>
-      <label className="flex items-center gap-2 text-sm text-[#667085]">
-        <input type="checkbox" name="remember" className="accent-[#ff2f68]" />
-        Remember this device
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <label className="flex items-center gap-2 text-[#667085]">
+          <input type="checkbox" name="remember" className="accent-[#ff2f68]" />
+          Remember this device
+        </label>
+        <Link href="/forgot-password" className="font-semibold text-[#ff2f68] hover:underline">
+          Forgot password?
+        </Link>
+      </div>
       {error && (
         <p
           role="alert"

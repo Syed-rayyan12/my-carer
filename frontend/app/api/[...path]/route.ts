@@ -1,8 +1,10 @@
+import { createHmac } from 'node:crypto';
+import { isIP } from 'node:net';
 import type { NextRequest } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { env } from '@/config/env';
 import { accountContextHeader, accountContextPattern, selectedSessionCookie, contextualSessionCookie } from '@/config/session-context';
-const allowed = /^(platform(?:\/[a-z0-9-]+)*|auth\/(signup|login|me|logout|password)|care-seekers\/me(?:\/photo)?|admin\/registrations(?:\/[a-f0-9-]{36}\/status)?)$/;
+const allowed = /^(platform(?:\/[a-z0-9-]+)*|auth\/(signup|login|me|logout|password|forgot-password|verify-password-reset|reset-password)|care-seekers\/me(?:\/photo)?|admin\/registrations(?:\/[a-f0-9-]{36}\/status)?)$/;
 async function boundedBody(request: NextRequest, maxBytes = 16384) {
   const reader = request.body?.getReader();
   if (!reader) return undefined;
@@ -27,6 +29,14 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   for (const key of ['cookie', 'content-type', 'origin', 'x-csrf-token', 'x-session-activity', 'sec-fetch-site', 'if-none-match']) {
     const value = request.headers.get(key); if (value) headers.set(key, value);
   }
+  // The ingress must overwrite this header with a single client IP.
+  const clientIpHeader = process.env.GATEWAY_CLIENT_IP_HEADER;
+  const signingSecret = process.env.GATEWAY_IP_SIGNING_SECRET;
+  const clientIp = clientIpHeader ? request.headers.get(clientIpHeader) : null;
+  if (signingSecret && clientIp && isIP(clientIp)) {
+    headers.set('x-gateway-client-ip', clientIp);
+    headers.set('x-gateway-ip-signature', createHmac('sha256', signingSecret).update(clientIp).digest('hex'));
+  }
   if (accountContext) {
     headers.delete('cookie');
     const cookie = selectedSessionCookie(request.headers.get('cookie') ?? '', accountContext);
@@ -34,7 +44,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   }
   try {
     const blogImage = /^platform\/blog\/[a-z0-9-]{1,100}\/image$/.test(path);
-    const fileRequest = blogImage || /^platform\/(uploads|profile-photos)\/[a-f0-9-]{36}$/.test(path);
+    const fileRequest = blogImage || /^platform\/(uploads|profile-photos)\/[a-f0-9-]{36}$/.test(path)
+      || /^platform\/applications\/[a-f0-9-]{36}\/document$/.test(path)
+      || /^platform\/directory\/[a-f0-9-]{36}\/references\/[a-f0-9-]{36}\/document$/.test(path);
     const bodyLimit = path === 'care-seekers/me/photo' ? 6 * 1024 * 1024
       : path === 'platform/uploads' ? 15 * 1024 * 1024
       : path === 'platform/admin/blog' ? 4 * 1024 * 1024

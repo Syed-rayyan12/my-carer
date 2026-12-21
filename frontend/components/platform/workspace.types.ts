@@ -53,6 +53,7 @@ export type LiveApplication = {
     hourlyRatePence?: number;
     availability?: string;
     shortlisted?: boolean;
+    document?: { uploadId: string; name: string; type: string };
   };
 };
 export type LiveMessage = {

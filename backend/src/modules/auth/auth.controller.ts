@@ -3,7 +3,13 @@ import { env } from '../../config/env.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { signupSchema, loginSchema } from './auth.validation.js';
 import * as service from './auth.service.js';
-import { passwordChangeSchema } from './password.validation.js';
+import {
+  forgotPasswordSchema,
+  passwordChangeSchema,
+  resetPasswordSchema,
+  verifyResetSchema,
+} from './password.validation.js';
+import * as passwordReset from './password-reset.service.js';
 import { sessionCookieName } from './auth.middleware.js';
 import { csrfToken } from './auth.crypto.js';
 
@@ -39,4 +45,22 @@ export const changePassword = asyncHandler(async (req, res) => {
   await service.changePassword(req.auth!.user.id, passwordChangeSchema.parse(req.body));
   res.clearCookie(sessionCookieName, cookieOptions);
   res.json({ status: 'success', message: 'Password changed. All devices have been signed out.' });
+});
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = forgotPasswordSchema.parse(req.body);
+  await passwordReset.requestPasswordReset(email);
+  res.json({
+    status: 'success',
+    message: 'If an active account uses this email, a password reset link will be sent.',
+  });
+});
+export const verifyPasswordReset = asyncHandler(async (req, res) => {
+  const { token } = verifyResetSchema.parse(req.body);
+  await passwordReset.verifyPasswordReset(token);
+  res.json({ status: 'success' });
+});
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { token, newPassword } = resetPasswordSchema.parse(req.body);
+  await passwordReset.resetPassword(token, newPassword);
+  res.json({ status: 'success', message: 'Password updated. Sign in with your new password.' });
 });
