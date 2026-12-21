@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import PlatformPageHero from "@/components/website/PlatformPageHero";
 import TechnologyCatalog from "@/components/website/TechnologyCatalog";
+import SignupButton from "@/components/website/SignupButton";
 import WebsitePageShell from "@/components/website/WebsitePageShell";
 
 export const metadata: Metadata = { title: "Care Technology | My Carer", description: "Explore trusted care technology and equipment that supports safe, comfortable and independent living." };
@@ -46,5 +47,5 @@ export default function TechnologyPage() {
 
               {/* asli heart */}
               <img src="/images/heart.png" alt="" className="technology-heart-main relative" />
-            </span>)} animationPage="technology" label="Care Technology" title="Smart Technology For Better Care" heartAfter="Technology" description="Discover innovative technology and equipment designed to make everyday care safer, easier and more comfortable. Explore trusted solutions from suppliers who understand the needs of individuals, families and care professionals." /><TechnologyCatalog /></WebsitePageShell>;
+            </span>)} animationPage="technology" label="Care Technology" title="Smart Technology For Better Care" heartAfter="Technology" description="Discover innovative technology and equipment designed to make everyday care safer, easier and more comfortable. Explore trusted solutions from suppliers who understand the needs of individuals, families and care professionals." actionContent={<SignupButton />} /><TechnologyCatalog /></WebsitePageShell>;
 }

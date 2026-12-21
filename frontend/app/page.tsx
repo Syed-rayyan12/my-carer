@@ -10,6 +10,7 @@ import HowItWorksSection from "@/components/website/HowItWorksSection";
 import TechnologySection from "@/components/website/TechnologySection";
 import TestimonialsSection from "@/components/website/TestimonialsSection";
 import JournalSection from "@/components/website/JournalSection";
+import { JobProfileTypes } from "@/components/website/JobListings";
 import FeaturedOrganisations from '@/components/platform/FeaturedOrganisations';
 import LivePricing from '@/components/platform/LivePricing';
 import NewsletterSection from "@/components/website/NewsletterSection";
@@ -72,6 +73,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <FeaturedOrganisations />
       <TestimonialsSection />
       <JournalSection />
+      <JobProfileTypes />
       <NewsletterSection />
       <WebsiteFooter />
     </HomePageMotion>
