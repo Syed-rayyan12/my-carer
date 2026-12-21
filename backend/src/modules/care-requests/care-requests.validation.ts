@@ -44,3 +44,6 @@ export const updateRequestSchema = requestSchema
   .strict();
 
 export const requestIdQuery = z.uuid();
+export const customCareTypeBodySchema = z.strictObject({
+  name: z.string().trim().min(1).max(100).regex(/^[^,\r\n]+$/).transform(value => value.replace(/\s+/g, ' ')),
+});

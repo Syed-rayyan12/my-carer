@@ -77,6 +77,7 @@ export type LiveReview = {
   createdAt: string;
 };
 export type WorkspaceSnapshot = {
+  customCareTypes?: string[];
   reviewCandidates?: Person[];
   notifications?: {
     id: string;

@@ -7,7 +7,7 @@ export type PageResult = {
   snapshot: Partial<WorkspaceSnapshot>;
   pagination: Pagination | null;
 };
-type Response<T> = { data: T; pagination?: Pagination };
+type Response<T> = { data: T; pagination?: Pagination; customCareTypes?: string[] };
 
 /** Only resources rendered by this page are requested. Defaults live in React, not in the API. */
 export async function loadWorkspacePage(
@@ -35,6 +35,7 @@ export async function loadWorkspacePage(
       `${path}${path.includes("?") ? "&" : "?"}page=${primary ? page : 1}&limit=25`,
     );
     Object.assign(result, { [key]: response.data });
+    if (key === "requests") result.customCareTypes = response.customCareTypes ?? [];
     if (primary) pagination = response.pagination ?? null;
   };
   const segment = pathname.split("/").filter(Boolean);

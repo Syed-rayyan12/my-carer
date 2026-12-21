@@ -1,5 +1,11 @@
 import { prisma } from '../../config/db.js';
 import type { Prisma } from '../../generated/prisma/client.js';
+export const listCustomCareTypes = (userId: string) =>
+  prisma.customCareType.findMany({ where: { userId }, select: { name: true }, orderBy: { name: 'asc' } });
+export const addCustomCareType = (userId: string, name: string, key: string) =>
+  prisma.customCareType.upsert({ where: { userId_key: { userId, key } }, create: { userId, key, name }, update: {} });
+export const removeCustomCareType = (userId: string, key: string) =>
+  prisma.customCareType.deleteMany({ where: { userId, key } });
 export function findManyCareRequest<T extends Prisma.CareRequestFindManyArgs>(
   args: Prisma.SelectSubset<T, Prisma.CareRequestFindManyArgs>,
 ) {

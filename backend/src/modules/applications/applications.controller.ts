@@ -39,6 +39,12 @@ export const patchApplicationsById = asyncHandler(async (req, res) => {
   });
   res.status(result.statusCode).json(result.body);
 });
+export const removeApplication = asyncHandler(async (req, res) => {
+  const result = await service.removeApplication({
+    user: req.auth?.user, body: req.body, params: req.params, query: req.query,
+  });
+  res.status(result.statusCode).json(result.body);
+});
 export const patchApplicationsByIdArrangement = asyncHandler(async (req, res) => {
   const result = await service.patchApplicationsByIdArrangement({
     user: req.auth?.user,

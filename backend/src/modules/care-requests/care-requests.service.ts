@@ -34,13 +34,14 @@ export async function getRequests(context: OperationInput) {
       skip,
       take,
     });
+    const customCareTypes = await repository.listCustomCareTypes(user.id);
     return {
       statusCode: 200,
-      body: paginated(
+      body: { ...paginated(
         rows.map(({ applications, ...row }) => ({ ...row, applied: applications.length > 0 })),
         page,
         limit,
-      ),
+      ), customCareTypes: customCareTypes.map(item => item.name) },
     };
   }
   const rows = await repository.findManyCareRequest({
@@ -51,6 +52,17 @@ export async function getRequests(context: OperationInput) {
     take,
   });
   return { statusCode: 200, body: paginated(rows, page, limit) };
+}
+export async function addCareType(context: OperationInput) {
+  const { name } = validation.customCareTypeBodySchema.parse(context.body);
+  const item = await repository.addCustomCareType(context.user!.id, name, name.toLowerCase());
+  return { statusCode: 200, body: { data: item.name } };
+}
+
+export async function removeCareType(context: OperationInput) {
+  const { name } = validation.customCareTypeBodySchema.parse(context.body);
+  await repository.removeCustomCareType(context.user!.id, name.toLowerCase());
+  return { statusCode: 200, body: { data: null } };
 }
 export async function postRequests(context: OperationInput) {
   const data = validation.createRequestSchema.parse(context.body);

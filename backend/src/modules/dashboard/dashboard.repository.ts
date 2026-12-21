@@ -99,7 +99,7 @@ export async function caregiverOverview(userId: string) {
     messages,
   ] = await Promise.all([
     prisma.careRequest.count({ where: { status: 'OPEN', owner: { status: 'ACTIVE' } } }),
-    prisma.application.count({ where: { caregiverId: userId } }),
+    prisma.application.count({ where: { caregiverId: userId, removedByCaregiverAt: null } }),
     prisma.application.count({ where: { caregiverId: userId, status: 'PENDING' } }),
     prisma.$queryRaw<
       { count: bigint }[]
@@ -118,7 +118,7 @@ export async function caregiverOverview(userId: string) {
       take: 4,
     }),
     prisma.application.findMany({
-      where: { caregiverId: userId },
+      where: { caregiverId: userId, removedByCaregiverAt: null },
       include: { request: { include: { owner: { select: identity } } } },
       orderBy: { createdAt: 'desc' },
       take: 5,

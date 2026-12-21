@@ -65,8 +65,17 @@ model User {
   verifications       Verification[]
   uploadedFiles       UploadedFile[]
   notificationStates  NotificationState[]
+  customCareTypes     CustomCareType[]
 
   @@index([role, status, createdAt])
+}
+
+model CustomCareType {
+  userId String @db.Uuid
+  key String @db.VarChar(100)
+  name String @db.VarChar(100)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, key])
 }
 
 model NotificationState {
@@ -176,6 +185,7 @@ model CareRequest {
 }
 
 model Application {
+  removedByCaregiverAt DateTime?
   details Json @default("{}")
   id String @id @default(uuid()) @db.Uuid
   requestId String @db.Uuid

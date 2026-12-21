@@ -20,6 +20,7 @@ export async function getApplications(context: OperationInput) {
     const rows = await repository.findManyApplication({
       where: {
         caregiverId: user.id,
+        removedByCaregiverAt: null,
         ...(context.query.requestId
           ? { requestId: validation.requestIdQuery.parse(context.query.requestId) }
           : {}),
@@ -154,6 +155,22 @@ export async function patchApplicationsById(context: OperationInput) {
     return tx.findUniqueApplication({ where: { id } });
   });
   return { statusCode: 200, body: { data: result } };
+}
+export async function removeApplication(context: OperationInput) {
+  const id = validation.applicationIdSchema.parse(context.params.id);
+  await repository.transaction(async (tx) => {
+    const item = await tx.findUniqueApplication({ where: { id } });
+    if (!item || item.caregiverId !== context.user!.id)
+      throw new ApiError(404, 'Application not found');
+    if (item.removedByCaregiverAt) return;
+    const changed = await tx.updateManyApplication({
+      where: { id, caregiverId: context.user!.id, status: 'WITHDRAWN', removedByCaregiverAt: null },
+      data: { removedByCaregiverAt: new Date() },
+    });
+    if (!changed.count && item.status !== 'WITHDRAWN')
+      throw new ApiError(409, 'Withdraw the application before removing it');
+  });
+  return { statusCode: 200, body: { data: { id } } };
 }
 export async function patchApplicationsByIdArrangement(context: OperationInput) {
   const id = validation.arrangementApplicationIdSchema.parse(context.params.id);

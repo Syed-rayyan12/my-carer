@@ -445,6 +445,11 @@ function useCaregiverState() {
       ),
     withdrawApplication: (id: string) =>
       live.mutate(`platform/applications/${id}`, { status: "WITHDRAWN" }),
+    customCareTypes: snapshot.customCareTypes ?? [],
+    addCareType: (name: string) => live.mutate("platform/requests/care-types", { name }, "POST"),
+    removeCareType: (name: string) => live.mutate("platform/requests/care-types", { name }, "DELETE"),
+    removeApplication: (id: string) =>
+      live.mutate(`platform/applications/${id}`, undefined, "DELETE"),
     documents,
     updateVerificationDocument: (document: CaregiverVerificationDocument) =>
       live.mutate(

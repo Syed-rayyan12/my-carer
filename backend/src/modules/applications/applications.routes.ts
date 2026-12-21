@@ -6,6 +6,7 @@ applicationsRouter.get('/applications', controller.getApplications);
 applicationsRouter.get('/applications/:id/document', controller.getApplicationDocument);
 applicationsRouter.post('/applications', requireRole('CAREGIVER'), controller.postApplications);
 applicationsRouter.patch('/applications/:id', controller.patchApplicationsById);
+applicationsRouter.delete('/applications/:id', requireRole('CAREGIVER'), controller.removeApplication);
 applicationsRouter.patch(
   '/applications/:id/arrangement',
   requireHiringAccount,
