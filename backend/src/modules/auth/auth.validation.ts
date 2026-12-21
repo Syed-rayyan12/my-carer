@@ -88,6 +88,7 @@ export const loginSchema = z.strictObject({
   email: emailSchema,
   password: z.string().min(1).max(128),
   role: z.enum(['CARE_SEEKER', 'CAREGIVER', 'ADMIN']),
+  accountCategory: z.enum(['CARE_SEEKER', 'CAREGIVER', 'CARE_HOME', 'CARE_AGENCY']).optional(),
   remember: z.boolean().default(false),
 });
 export type SignupInput = z.infer<typeof signupSchema>;

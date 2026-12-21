@@ -1,21 +1,12 @@
 "use client";
 
-import { ArrowRight, CalendarDays, Clock3, Heart, MapPin } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock3, MapPin } from "lucide-react";
 import DashboardAvatar from "@/components/dashboard/loading/DashboardAvatar";
 import type { PublicListing } from "./PublicListingDetails";
+import { ReviewHearts } from "./ReviewCard";
 
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
 const currency = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
-function Hearts({ rating }: { rating: number }) {
-  return (
-    <span className="inline-flex gap-0.5" role="img" aria-label={`${rating.toFixed(1)} out of 5`}>
-      {Array.from({ length: 5 }, (_, index) => (
-        <Heart key={index} size={12} aria-hidden="true" className={index < Math.round(rating) ? "fill-[#ff2f68] text-[#ff2f68]" : "text-[#d0d5dd]"} />
-      ))}
-    </span>
-  );
-}
 
 export default function CareRequestCard({ item, onView }: { item: PublicListing; onView: () => void }) {
   const initials = item.postedBy?.split(/\s+/).slice(0, 2).map((word) => word[0]).join("") || "CS";
@@ -35,7 +26,7 @@ export default function CareRequestCard({ item, onView }: { item: PublicListing;
       </header>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {item.location && <p className="flex items-center gap-2"><MapPin size={16} aria-hidden="true" className="shrink-0 text-[#ff2f68]" />{item.location}</p>}
-        {item.rating != null && <p className="flex items-center gap-1.5"><Hearts rating={item.rating} /><strong aria-hidden="true">{item.rating.toFixed(1)}</strong><span>({item.reviewCount} reviews)</span></p>}
+        {item.rating != null && <p className="flex items-center gap-1.5"><ReviewHearts rating={item.rating} size={12} /><strong aria-hidden="true">{item.rating.toFixed(1)}</strong><span>({item.reviewCount} reviews)</span></p>}
       </div>
       <p>
         {item.budgetPence != null && <strong className="text-base text-[#c51d50]">{currency.format(item.budgetPence / 100)} / hour</strong>}
@@ -72,7 +63,7 @@ export default function CareRequestCard({ item, onView }: { item: PublicListing;
                     <time dateTime={review.createdAt} className="block text-xs">{date.format(new Date(review.createdAt))}</time>
                   </div>
                 </div>
-                <Hearts rating={review.rating} />
+                <ReviewHearts rating={review.rating} size={12} />
                 <p className="line-clamp-3 break-words text-xs leading-relaxed">{review.body}</p>
               </li>
             ))}

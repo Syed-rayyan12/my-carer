@@ -8,6 +8,7 @@ import CaregiverProfileModal from '@/components/website/CaregiverProfileModal';
 import { listingCaregiverProfile } from './listing-caregiver-profile';
 import { accountDestination } from '@/config/auth-routing';
 import CareRequestCard from './CareRequestCard';
+import { ReviewHearts } from './ReviewCard';
 type Listing = PublicListing;
 export default function PublicDirectory({caregivers=false}:{caregivers?:boolean}) {
   const account = useWebsiteSession();
@@ -25,6 +26,7 @@ export default function PublicDirectory({caregivers=false}:{caregivers?:boolean}
     return <article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-[#e3e5e8] bg-white p-2 shadow-[0_12px_30px_rgba(16,25,41,0.08)]">
       <div className="relative flex h-[230px] items-center justify-center rounded-xl bg-gradient-to-br from-[#fff0f5] to-[#f3f4f6]">{item.photo ? <img src={item.photo} alt={name} className="h-full w-full object-cover"/> : <span className="flex size-28 items-center justify-center rounded-full bg-white font-commissioner text-4xl font-bold text-[#ff2f68]">{`${item.firstName?.[0]??''}${item.lastName?.[0]??''}`}</span>}{!!item.verifications?.length&&<span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-2 text-sm text-green-700"><Check size={15}/>Verified</span>}</div>
       <div className="flex flex-1 flex-col p-4"><p className="mb-2 font-bold text-[#ff2f68]">{money(item.professional?.hourlyRatePence??item.budgetPence??0)} / hour</p><h2 className="mb-3 font-commissioner text-[22px] font-bold leading-tight text-[#00171f]">{name}</h2><p className="mb-4 flex items-center gap-2 text-sm text-slate-600"><MapPin size={16} className="shrink-0 text-[#ff2f68]"/>{item.professional?.location||item.location||'Location not provided'}</p>
+      {item.rating != null && <p className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#667085]"><ReviewHearts rating={item.rating} size={14} /><strong className="text-[#344054]">{item.rating.toFixed(1)}</strong> ({item.reviewCount} reviews)</p>}
       {!!services.length&&<div className="mb-4 flex flex-wrap gap-2">{services.slice(0,4).map(service=><span key={service} className="rounded-full bg-[#eef0f2] px-3 py-1.5 text-xs">{service.trim()}</span>)}</div>}
       {item.professional?.bio&&<p className="mb-5 line-clamp-3 text-sm leading-6 text-slate-600">{item.professional.bio}</p>}
       <div className="mt-auto border-t border-[#eaecf0] pt-4"><button type="button" onClick={() => setSelected(item)} aria-haspopup="dialog" className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#ff2f68] px-4 py-3 font-semibold text-white"><HeartHandshake size={18}/>View caregiver profile</button></div></div>

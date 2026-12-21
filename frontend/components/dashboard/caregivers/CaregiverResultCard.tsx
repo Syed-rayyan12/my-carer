@@ -1,7 +1,8 @@
 "use client";
 
-import { BadgeCheck, Heart, MapPin, MessageSquare, ShieldCheck, Star } from "lucide-react";
+import { BadgeCheck, Heart, MapPin, MessageSquare, ShieldCheck } from "lucide-react";
 import { formatCaregiverRate, type DirectoryCaregiver } from "./caregiverDirectoryData";
+import { ReviewHearts } from "@/components/platform/ReviewCard";
 import DashboardAvatar from "../loading/DashboardAvatar";
 
 export default function CaregiverResultCard({ caregiver, saved, onViewProfile, onToggleSave, variant = "directory", onMessage, onRemove }: { caregiver: DirectoryCaregiver; saved: boolean; onViewProfile: () => void; onToggleSave: () => void; variant?: "directory" | "saved"; onMessage?: () => void; onRemove?: () => void }) {
@@ -12,7 +13,7 @@ export default function CaregiverResultCard({ caregiver, saved, onViewProfile, o
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-1.5 font-nunito text-[18px] leading-snug font-bold text-[#202925]"><span>{caregiver.name}</span>{caregiver.verified && <BadgeCheck size={17} className="shrink-0 text-[#ff2f68]" aria-label="Verified caregiver" />}</h3>
           <p className="mt-1 font-nunito text-sm leading-relaxed text-[#64716b]">{caregiver.specialty}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2" aria-label={`Rated ${caregiver.rating.toFixed(1)} out of 5`}><span className="flex gap-0.5" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <Star size={14} key={index} className="fill-[#cf8d17] text-[#cf8d17]" />)}</span><strong className="font-nunito text-sm font-bold text-[#202925]">{caregiver.rating.toFixed(1)}</strong></div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2" aria-label={`Rated ${caregiver.rating.toFixed(1)} out of 5`}><ReviewHearts rating={caregiver.rating} size={14} /><strong className="font-nunito text-sm font-bold text-[#202925]">{caregiver.rating.toFixed(1)}</strong></div>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"><span className="flex items-center gap-1.5 font-nunito text-[14.4px] text-[#64716b]"><MapPin size={17} className="shrink-0" />{caregiver.location}</span><span className="font-nunito text-base font-semibold text-black">£{formatCaregiverRate(caregiver.hourlyRate)}<small className="text-sm font-normal">/hour</small></span></div>

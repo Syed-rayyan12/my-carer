@@ -5,6 +5,7 @@ import { Building2, MapPin, ShieldCheck } from "lucide-react";
 import { accountApi, getSession } from "@/components/auth/auth-client";
 import { useWebsiteSession } from '@/components/auth/useWebsiteSession';
 import { accountDestination } from '@/config/auth-routing';
+import ReviewCard, { ReviewSavedCard } from './ReviewCard';
 type Listing = {
   reviews: { rating: number; body: string; response: string | null }[];
   id: string;
@@ -34,6 +35,7 @@ export default function OrganisationDirectory() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [savedReview, setSavedReview] = useState<{ id: string; rating: number; body: string; name: string } | null>(null);
   useEffect(() => {
     let active = true;
     accountApi<{ data: Listing[] }>("platform/organisations")
@@ -246,26 +248,16 @@ export default function OrganisationDirectory() {
                     </p>
                   </form>
                   {p.reviews.length > 0 && (
-                    <details className="mt-4 border-t pt-4">
+                    <details open={savedReview?.id === p.id || undefined} className="mt-4 border-t pt-4">
                       <summary className="cursor-pointer text-sm font-semibold">
                         Family &amp; carer reviews ({p.reviews.length})
                       </summary>
                       {p.reviews.map((review, index) => (
-                        <div
-                          key={index}
-                          className="mt-3 border-b pb-3 text-xs leading-6"
-                        >
-                          <p className="font-semibold">{review.rating} / 5</p>
-                          <p>{review.body}</p>
-                          {review.response && (
-                            <p className="mt-2 rounded bg-[#fff5f8] p-2">
-                              Organisation response: {review.response}
-                            </p>
-                          )}
-                        </div>
+                        <div key={index} className="mt-3"><ReviewCard rating={review.rating} body={review.body} response={review.response} responseLabel="Organisation response" /></div>
                       ))}
                     </details>
                   )}
+                  {savedReview?.id === p.id && <div className="mt-4"><ReviewSavedCard {...savedReview} onClose={() => setSavedReview(null)} /></div>}
                   <form
                     className="mt-5 border-t pt-4"
                     onSubmit={async (event) => {
@@ -273,10 +265,11 @@ export default function OrganisationDirectory() {
                       if (busy) return;
                       setBusy(true);
                       setError("");
-                      const data = new FormData(event.currentTarget);
+                      const form = event.currentTarget;
+                      const data = new FormData(form);
                       try {
                         const session = await getSession();
-                        await accountApi("platform/reviews", {
+                        const result = await accountApi<{ data: Listing["reviews"][number] & { visible: boolean } }>("platform/reviews", {
                           method: "POST",
                           csrfToken: session.csrfToken,
                           body: {
@@ -285,9 +278,11 @@ export default function OrganisationDirectory() {
                             body: String(data.get("review")),
                           },
                         });
-                        setNotice(
-                          "Your review has been saved. Refresh to see it on the listing.",
-                        );
+                        const review = result.data;
+                        if (review.visible) setItems(current => current.map(item => item.id === p.id ? { ...item, reviews: [{ rating: review.rating, body: review.body, response: review.response }, ...item.reviews] } : item));
+                        setSavedReview({ id: p.id, name: p.name, rating: review.rating, body: review.body });
+                        form.reset();
+                        setNotice("");
                       } catch (issue) {
                         setError(
                           issue instanceof Error

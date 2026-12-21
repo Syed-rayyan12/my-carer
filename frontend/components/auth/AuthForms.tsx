@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { PlanId, PricingPlan, BillingInterval } from "@/config/pricing";
 import { accountDestination } from "@/config/auth-routing";
 import { useEffect, useId, useState } from "react";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Building2, Eye, EyeOff, HeartHandshake, Home, UsersRound } from "lucide-react";
 import {
   accountApi,
   AuthApiError,
@@ -12,8 +12,28 @@ import {
 } from "./auth-client";
 const inputClass =
   "mt-2 h-12 w-full rounded-lg border border-[#d9d9d9] bg-white px-3 text-base outline-none focus:border-[#ff2f68] focus:ring-2 focus:ring-[#ff2f68]/15";
+const accountTypes = [
+  { id: "CARE_SEEKER", label: "Care Seeker", icon: HeartHandshake },
+  { id: "CAREGIVER", label: "Caregiver", icon: UsersRound },
+  { id: "CARE_HOME", label: "Care Home", icon: Home },
+  { id: "CARE_AGENCY", label: "Care Agency", icon: Building2 },
+] as const;
+type AccountType = (typeof accountTypes)[number]["id"];
+const loginRole = (category: AccountType) => category === "CARE_SEEKER" ? "CARE_SEEKER" : "CAREGIVER";
+
+function MembershipRegistrationCard({ category }: { category: Exclude<AccountType, "CARE_SEEKER"> }) {
+  const account = accountTypes.find(item => item.id === category)!;
+  const Icon = account.icon;
+  return <div className="rounded-2xl border border-[#ffd5e1] bg-[#fff5f8] p-6 text-center">
+    <span className="mx-auto mb-5 grid size-16 place-items-center rounded-2xl bg-white text-[#ff2f68] shadow-sm"><Icon size={30} /></span>
+    <h2 className="font-commissioner text-xl font-bold text-[#202925]">Choose a membership plan to register</h2>
+    <p className="mt-3 text-sm leading-6 text-[#667085]">Explore the membership plans available for {category === "CAREGIVER" ? "caregivers" : category === "CARE_HOME" ? "care homes" : "care agencies"} and select the one that suits you to create your account.</p>
+    <Link href={`/pricing?category=${category}#pricing`} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#ff2f68] px-4 text-sm font-semibold text-white hover:bg-[#e92359]">View membership plans <ArrowRight size={18} /></Link>
+    <p className="mt-5 text-sm text-[#667085]">Already registered? <Link href="/signin" className="font-semibold text-[#ff2f68]">Sign in</Link></p>
+  </div>;
+}
 export function SigninForm({ admin = false }: { admin?: boolean }) {
-  const [tab, setTab] = useState<"CARE_SEEKER" | "CAREGIVER">("CARE_SEEKER");
+  const [tab, setTab] = useState<AccountType>("CARE_SEEKER");
   return (
     <>
       {!admin && (
@@ -22,7 +42,7 @@ export function SigninForm({ admin = false }: { admin?: boolean }) {
           aria-label="Sign in account type"
           className="mb-6 grid grid-cols-2 gap-2"
         >
-          {(["CARE_SEEKER", "CAREGIVER"] as const).map((role) => (
+          {accountTypes.map(({ id: role, label, icon: Icon }) => (
             <button
               key={role}
               id={`tab-${role}`}
@@ -33,7 +53,7 @@ export function SigninForm({ admin = false }: { admin?: boolean }) {
               onClick={() => setTab(role)}
               className={`flex min-h-16 items-center justify-center gap-2 rounded-lg border border-[#ff2f68] text-sm font-semibold ${tab === role ? "bg-[#ff2f68] text-white" : "text-[#ff2f68]"}`}
             >
-              {role === "CARE_SEEKER" ? "Care Seeker" : "Caregiver"}
+              <Icon size={17} aria-hidden="true" />{label}
             </button>
           ))}
         </div>
@@ -43,15 +63,17 @@ export function SigninForm({ admin = false }: { admin?: boolean }) {
         role={admin ? undefined : "tabpanel"}
         aria-labelledby={admin ? undefined : `tab-${tab}`}
       >
-        <LoginFields key={admin ? "ADMIN" : tab} role={admin ? "ADMIN" : tab} />
+        <LoginFields key={admin ? "ADMIN" : tab} role={admin ? "ADMIN" : loginRole(tab)} category={admin ? undefined : tab} />
       </div>
     </>
   );
 }
 function LoginFields({
   role,
+  category,
 }: {
   role: "ADMIN" | "CARE_SEEKER" | "CAREGIVER";
+  category?: AccountType;
 }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
@@ -76,11 +98,13 @@ function LoginFields({
                 email: data.get("email"),
                 password: data.get("password"),
                 role,
+                ...(category ? { accountCategory: category } : {}),
                 remember: data.get("remember") === "on",
               },
             },
           );
-          if (response.data.user.role !== role)
+          const organisation = category === "CARE_HOME" || category === "CARE_AGENCY";
+          if (response.data.user.role !== role && !(organisation && response.data.user.accountCategory === category && response.data.user.role === "CARE_SEEKER"))
             throw new Error("Unexpected account type");
           window.location.replace(accountDestination(response.data.user));
         } catch (issue) {
@@ -174,8 +198,8 @@ export function SignupForm({
   dedicatedPlan?: boolean;
 }) {
   const startingRole = initialPlanId ? registrationRole(initialPlanId) : initialRole;
-  const [role, setRole] = useState(startingRole);
-  const [planId, setPlanId] = useState<PlanId>(
+  const [category, setCategory] = useState<AccountType>(startingRole);
+  const [planId] = useState<PlanId>(
     initialPlanId ??
       (startingRole === "CAREGIVER" ? "CARER_FREE" : "FAMILY_FREE"),
   );
@@ -206,20 +230,15 @@ export function SignupForm({
             role="group"
             aria-label="Account type"
           >
-            {(["CARE_SEEKER", "CAREGIVER"] as const).map((item) => (
+            {accountTypes.map(({ id: item, label, icon: Icon }) => (
               <button
                 key={item}
                 type="button"
-                aria-pressed={role === item}
-                onClick={() => {
-                  setRole(item);
-                  setPlanId(
-                    item === "CAREGIVER" ? "CARER_FREE" : "FAMILY_FREE",
-                  );
-                }}
-                className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff2f68] ${role === item ? "bg-[#ff2f68] text-white shadow-sm" : "text-[#667085] hover:bg-white hover:text-[#202925]"}`}
+                aria-pressed={category === item}
+                onClick={() => setCategory(item)}
+                className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff2f68] ${category === item ? "bg-[#ff2f68] text-white shadow-sm" : "text-[#667085] hover:bg-white hover:text-[#202925]"}`}
               >
-                {item === "CARE_SEEKER" ? "Care Seeker" : "Caregiver"}
+                <Icon size={17} aria-hidden="true" />{label}
               </button>
             ))}
           </div>
@@ -238,7 +257,8 @@ export function SignupForm({
           Loading your package...
         </p>
       )}
-      {(!dedicatedPlan || selected) && (
+      {!dedicatedPlan && category !== "CARE_SEEKER" && <MembershipRegistrationCard category={category} />}
+      {((!dedicatedPlan && category === "CARE_SEEKER") || (dedicatedPlan && selected)) && (
         <>
           {dedicatedPlan && selected && (
             <div className="mb-5 rounded-xl border border-[#ffd3df] bg-[#fff5f8] p-4">
@@ -265,9 +285,9 @@ export function SignupForm({
             </div>
           )}
           <SignupFields
-            key={role}
-            role={role}
-            planId={planId}
+            key={dedicatedPlan ? planId : "FAMILY_FREE"}
+            role={dedicatedPlan ? startingRole : "CARE_SEEKER"}
+            planId={dedicatedPlan ? planId : "FAMILY_FREE"}
             billingInterval={billingInterval}
           />
         </>

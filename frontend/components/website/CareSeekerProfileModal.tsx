@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
-import { CalendarDays, Clock3, Heart, Mail, MapPin, Phone, Star, X } from "lucide-react";
+import ReviewCard, { ReviewHearts } from "@/components/platform/ReviewCard";
+import { CalendarDays, Clock3, Heart, Mail, MapPin, Phone, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 export type CareSeekerListing = {
@@ -61,7 +62,7 @@ export default function CareSeekerProfileModal({ listing, onClose }: { listing: 
           <p className="font-commissioner text-[22px] font-semibold text-[#ff2f68]">{listing.rate}</p>
           <div className="flex items-center gap-2">
             <button type="button" aria-label={favourite ? "Remove care seeker from favourites" : "Save care seeker to favourites"} aria-pressed={favourite} onClick={() => setFavourite(!favourite)} className="rounded-full p-1 text-[#ff2f68] focus-visible:outline-2 focus-visible:outline-[#ff2f68]"><Heart size={23} fill={favourite ? "currentColor" : "none"} /></button>
-            <Star size={16} className="fill-[#ffae00] text-[#ffae00]" /><span className="font-semibold">5.0</span><span className="text-[13px] text-[#626b78]">(12 reviews)</span>
+            <ReviewHearts rating={5} size={14} /><span className="font-semibold">5.0</span><span className="text-[13px] text-[#626b78]">(12 reviews)</span>
           </div>
         </div>
       </section>
@@ -89,7 +90,7 @@ export default function CareSeekerProfileModal({ listing, onClose }: { listing: 
       </section>
       <section className="border-b border-[#e3e5e8] px-7 py-5 max-[600px]:px-4">
         <h3 className="mb-3 font-commissioner text-[20px] font-semibold">Latest Reviews</h3>
-        <div className="space-y-3">{reviews.map((review) => <article key={review.name} className="overflow-hidden rounded-[8px] border border-[#ff2f68]/20 bg-[#ff2f68]/5"><div className="p-4"><h4 className="font-commissioner text-[18px] font-semibold">{review.name}</h4><div aria-label="5 out of 5 stars" className="mt-2 flex gap-1 text-[#ffae00]">{[1,2,3,4,5].map((star) => <Star key={star} size={14} fill="currentColor" />)}</div><p className="mt-3 leading-[1.8] text-[#626b78]">{review.text}</p></div><p className="flex items-center gap-2 border-t border-[#ff2f68]/20 p-4 text-[13px] text-[#98a0ab]"><CalendarDays size={16} />{review.date}</p></article>)}</div>
+        <div className="space-y-3">{reviews.map((review) => <ReviewCard key={review.name} rating={5} body={review.text} name={review.name} date={review.date} />)}</div>
       </section>
       <footer className="flex flex-wrap gap-3 px-7 py-5 max-[600px]:px-4">
         <a href={`mailto:${email}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[7px] bg-[#ff2f68] px-5 font-nunito text-[14px] font-medium text-white max-[480px]:w-full hover:bg-[#e92359]"><Mail size={18} />Contact Care Seeker</a>

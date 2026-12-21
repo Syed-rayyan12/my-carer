@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { accountApi, type AuthSession } from '@/components/auth/auth-client';
 import { accountDestination } from '@/config/auth-routing';
+import ReviewCard from './ReviewCard';
 
 export type PublicListing = {
   id: string; photo?: string; firstName?: string; lastName?: string; title?: string;
@@ -73,6 +74,7 @@ export default function PublicListingDetails({ item, caregivers, session, checki
           ['Funding', request.fundingType],
         ].filter(([, value]) => value).map(([label, value]) => <section key={label} className="rounded-xl border border-[#eaecf0] bg-white p-5"><h3 className="font-bold">{label}</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{value}</p></section>)}
       </>}
+      {!!item.reviews?.length && <section className="rounded-xl border border-[#eaecf0] bg-white p-5"><h3 className="mb-4 font-bold">Latest reviews</h3><div className="space-y-3">{item.reviews.map(review => <ReviewCard key={review.id} rating={review.rating} body={review.body} name={review.author} date={new Date(review.createdAt).toLocaleDateString('en-GB')} />)}</div></section>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>
     <footer className="sticky bottom-0 flex justify-end border-t border-[#eaecf0] bg-white px-5 py-4 sm:px-6">{checking ? <p role="status">Checking account…</p> : accountError && !session ? <p role="status">{accountError}</p> : <Link href={destination} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#ff2f68] px-4 py-3 text-sm font-semibold text-white">{action}</Link>}</footer>

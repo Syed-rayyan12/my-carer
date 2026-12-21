@@ -52,8 +52,12 @@ export const login = async (input: LoginInput) => {
   const user = await repository.findUserByEmail(input.email);
   const stored = user?.passwordHash ?? (await (dummyHash ??= hashPassword(newToken())));
   const valid = await verifyPassword(input.password, stored);
-  if (!user || !valid || user.role !== input.role) {
-    if (!rateLimitsDisabled() && user && user.role === input.role)
+  const categoryMatches = !input.accountCategory || (user?.accountCategory ?? user?.role) === input.accountCategory ||
+    (input.accountCategory === 'CARE_SEEKER' && user?.accountCategory === 'LOCAL_AUTHORITY');
+  const roleMatches = user?.role === input.role || (user?.role === 'CARE_SEEKER' && input.role === 'CAREGIVER' &&
+    (input.accountCategory === 'CARE_HOME' || input.accountCategory === 'CARE_AGENCY') && categoryMatches);
+  if (!user || !valid || !roleMatches || !categoryMatches) {
+    if (!rateLimitsDisabled() && user && roleMatches && categoryMatches)
       await repository.recordFailedLogin(user.id);
     throw new ApiError(401, 'Invalid email or password for this account type');
   }

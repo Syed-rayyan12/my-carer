@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState } from "react";
 import {
   useLiveWorkspace,
@@ -6,11 +6,13 @@ import {
   dateLabel,
 } from "@/components/platform/LiveWorkspace";
 import ReviewRow from "./ReviewRow";
+import { ReviewHearts, ReviewSavedCard } from "@/components/platform/ReviewCard";
 export default function ReviewsRatingsPage() {
   const { snapshot, mutate, busy } = useLiveWorkspace();
   const [caregiverId, setCaregiverId] = useState("");
   const [rating, setRating] = useState("5");
   const [body, setBody] = useState("");
+  const [savedReview, setSavedReview] = useState<{ rating: number; body: string; name: string } | null>(null);
   const candidates = snapshot.reviewCandidates ?? [];
   const reviews = snapshot.reviews.map((r) => ({
     id: r.id,
@@ -33,10 +35,12 @@ export default function ReviewsRatingsPage() {
           decisions.
         </p>
       </section>
+      {savedReview && <ReviewSavedCard {...savedReview} onClose={() => setSavedReview(null)} />}
       <form
         className="mb-6 space-y-4 rounded-xl border bg-white p-6"
         onSubmit={async (e) => {
           e.preventDefault();
+          const candidate = candidates.find(item => item.id === caregiverId);
           if (
             await mutate(
               "platform/reviews",
@@ -44,8 +48,10 @@ export default function ReviewsRatingsPage() {
               "POST",
             )
           ) {
+            setSavedReview({ rating: Number(rating), body: body.trim(), name: candidate ? personName(candidate) : "Caregiver" });
             setBody("");
             setCaregiverId("");
+            setRating("5");
           }
         }}
       >
@@ -76,10 +82,11 @@ export default function ReviewsRatingsPage() {
             >
               {[5, 4, 3, 2, 1].map((n) => (
                 <option key={n} value={n}>
-                  {n} stars
+                  {n} / 5
                 </option>
               ))}
             </select>
+            <span className="mt-2 block"><ReviewHearts rating={Number(rating)} /></span>
           </label>
         </div>
         <label className="block text-sm">

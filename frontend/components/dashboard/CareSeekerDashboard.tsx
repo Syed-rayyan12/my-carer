@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import ReviewCard from "@/components/platform/ReviewCard";
 import CareStatus from "./CareStatus";
 import Link from "next/link";
 import {
@@ -8,7 +9,6 @@ import {
   MessageSquare,
   MapPin,
   Clock3,
-  Star,
 } from "lucide-react";
 import { useDashboard } from "./DashboardContext";
 import CaregiverResultCard from "./caregivers/CaregiverResultCard";
@@ -245,17 +245,7 @@ export default function CareSeekerDashboard() {
             </Link>
           </header>
           {snapshot.reviews.slice(0, 2).map((review) => (
-            <article key={review.id} className="border-t py-4">
-              <p className="flex gap-1 text-[#f5a524]">
-                {Array.from({ length: review.rating }, (_, i) => (
-                  <Star key={i} size={15} fill="currentColor" />
-                ))}
-              </p>
-              <p className="my-3 text-sm leading-6">{review.body}</p>
-              <p className="text-xs text-[#667085]">
-                For {review.caregiver.firstName} {review.caregiver.lastName}
-              </p>
-            </article>
+            <div key={review.id} className="mb-3"><ReviewCard rating={review.rating} body={review.body} name={`For ${review.caregiver.firstName} ${review.caregiver.lastName}`} /></div>
           ))}
           {ready && !snapshot.reviews.length && (
             <p className="text-sm text-[#667085]">No reviews yet.</p>

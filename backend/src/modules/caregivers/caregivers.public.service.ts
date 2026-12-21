@@ -59,6 +59,7 @@ export async function getDirectory(context: OperationInput) {
               },
             },
             verifications: { where: { status: 'APPROVED' }, select: { kind: true } },
+            reviewsReceived: { where: { visible: true }, select: { rating: true } },
           },
           take: limit,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -71,8 +72,11 @@ export async function getDirectory(context: OperationInput) {
           const photo = profile && typeof profile === 'object' && !Array.isArray(profile)
             && typeof profile.photo === 'string' && /^\/api\/platform\/profile-photos\/[a-f0-9-]{36}$/.test(profile.photo)
             ? profile.photo : '';
-          const safe = publicCaregiver({ ...record, professional });
-          return { ...safe, photo: membershipAccess(record.membership).entitlements.bio === true ? photo : '' };
+          const { reviewsReceived, ...person } = record;
+          const safe = publicCaregiver({ ...person, professional });
+          const reviewCount = reviewsReceived.length;
+          const rating = reviewCount ? reviewsReceived.reduce((sum, review) => sum + review.rating, 0) / reviewCount : null;
+          return { ...safe, rating, reviewCount, photo: membershipAccess(record.membership).entitlements.bio === true ? photo : '' };
         })
         .sort((a, b) => order === 'latest' ? 0 : Number(b.featured) - Number(a.featured)),
     },

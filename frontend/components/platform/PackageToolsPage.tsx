@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BarChart3, Bell, LockKeyhole, Check } from "lucide-react";
 import { accountApi } from "@/components/auth/auth-client";
 import { useLiveWorkspace } from "./LiveWorkspace";
+import ReviewCard from "./ReviewCard";
 type Analytics = {
   jobs: number;
   applications: number;
@@ -196,13 +197,7 @@ export default function PackageToolsPage() {
           .filter((review) => review.caregiver.id === user.id)
           .map((review) => (
             <article key={review.id} className="mt-4 rounded-xl border p-4">
-              <p className="text-xs text-[#667085]">{review.rating} / 5</p>
-              <p className="mt-2 text-sm leading-6">{review.body}</p>
-              {review.response && (
-                <p className="mt-3 rounded-lg bg-[#f8f5f6] p-3 text-xs leading-5">
-                  Your response: {review.response}
-                </p>
-              )}
+              <ReviewCard rating={review.rating} body={review.body} response={review.response} responseLabel="Your response" />
               {e.reviewsRespond === true ? (
                 <form
                   className="mt-3 flex flex-wrap gap-2"
